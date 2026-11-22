@@ -23,18 +23,17 @@ precommit:
     # name only: no edit inside it would move the hash. No check here reads it.
     sentinel-guard precommit :/ ':(top,exclude)memory'
     # The formatters run after the guard, so a cached run skips them, and
-    # before the re-hash, so the pass records the tree they leave. A run they
-    # changed anything in fails: under `git commit -- <paths>` the hook's index
-    # is a temporary one git discards, so what they staged would reach the
+    # before the re-hash, so the pass records the tree they leave. A run in
+    # which they changed a staged file fails: under `git commit -- <paths>` the
+    # hook's index is a temporary one git discards, so the fix would reach the
     # commit but not the index git keeps, and the next commit would put the
-    # defect back. Disk by the sentinel hash, the index by its tree.
-    disk_before=$guard_hash
+    # defect back. A fix to an unstaged or untracked file is not committed.
     index_before=$(git write-tree)
     just whitespace
     just format-docs
     hash-sentinel
-    if [ "$guard_hash" != "$disk_before" ] || [ "$(git write-tree)" != "$index_before" ]; then
-        echo "precommit: the formatters changed the files listed above; review and stage them, then commit again" >&2
+    if [ "$(git write-tree)" != "$index_before" ]; then
+        echo "precommit: the formatters changed staged files listed above; review and stage them, then commit again" >&2
         exit 1
     fi
     shellcheck -x toolkit/*.sh toolkit/bin/claude scripts/*.sh

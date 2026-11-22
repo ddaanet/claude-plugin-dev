@@ -89,7 +89,7 @@ The recipe is gated by `toolkit/gates.just`: `sentinel-guard` over every
 non-ignored file but the `memory` gitlink, then the two formatters, then
 `hash-sentinel`, the checks and `record-sentinel`, so a run over an unchanged
 tree prints `precommit: cached (inputs unchanged)` and formats nothing. A run
-whose formatters changed the worktree or the index fails after them: under
+whose formatters changed a staged file fails after them: under
 `git commit -- <paths>` the hook stages into a temporary index git discards.
 `PLUGIN_DEV_GATE_FORCE=1 just precommit` runs it anyway.
 **Every check picks its files from disk** —
