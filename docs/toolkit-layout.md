@@ -13,7 +13,7 @@ when a bullet and the tree disagree.
   `.claude-plugin/plugin.json`, commits, tags, pushes, creates the GitHub
   release, and bumps the marketplace entry. `--resume` probes what already
   landed and does only what is missing. Holds the argument parsing and the step
-  sequence; the steps live in five sibling files it sources from its own
+  sequence; the steps live in six sibling files it sources from its own
   directory, sharing its shell, `set` line and globals:
   - `toolkit/release-preflight.sh` — the checks every run makes before any side
     effect: clean tree and its exemptions, push route, `MARKETPLACE_DIR`.
@@ -21,6 +21,9 @@ when a bullet and the tree disagree.
     that decides what version this run publishes.
   - `toolkit/release-resume.sh` — the resume preflight: what a `--resume` run
     probes and decides before finishing a partial release.
+  - `toolkit/release-manifests.sh` — the extra manifests `release.manifests`
+    lists: the check that refuses before any side effect, and the write that
+    bumps them with `plugin.json`.
   - `toolkit/release-publish.sh` — the dist opt-in and pre-flight, the version
     commit and tag, each push, and the GitHub release.
   - `toolkit/release-marketplace.sh` — bumping or creating the plugin's
@@ -133,6 +136,10 @@ when a bullet and the tree disagree.
 - `toolkit/manual/frontmatter-check.md` — the manual's frontmatter-check
   chapter: what is read, each refusal, what is not refused, the wiring and the
   PyYAML setup. `toolkit/README.md` keeps a stub section pointing here.
+- `toolkit/manual/release-manifests.md` — the manual's extra-manifests chapter:
+  the `release.manifests` format, what the release refuses before any side
+  effect, and the resume refusal. `toolkit/README.md` keeps a stub section
+  pointing here.
 - `toolkit/migrations/vX.Y.Z.md` — optional per-release note for a step a
   consumer must take by hand. Printed by `update.sh` for the crossed range;
   `tests/dist-tree-test.sh` allows this path and no other under `migrations/`.

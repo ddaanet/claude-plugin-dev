@@ -107,12 +107,18 @@ present tense.
   notes carry no marker, so an unmarked note before 0.15.0 says nothing.
 - `toolkit/VERSION` is the version source of truth, not the tags alone.
 
-### The release flow — [references/release-flow.md](references/release-flow.md), [references/release-branch.md](references/release-branch.md)
+### The release flow — [references/release-flow.md](references/release-flow.md), [references/release-branch.md](references/release-branch.md), [references/release-manifests.md](references/release-manifests.md)
 
 - The manifest holds the *last released* version, and `just release` bumps from
   there.
 - A first release publishes the manifest version as-is, detected by tag alone.
 - The marketplace entry is bumped if present and created if absent.
+- **A root `release.manifests` lists extra manifests** whose `.version` the one
+  release commit bumps with `plugin.json`'s, read from the commit and checked
+  for equality before any side effect. A wrapper recipe or a `prerelease` step
+  cannot do it, since neither sees the tier on every path; a resume refuses a
+  tag over mismatched extras rather than finishing it. A path holding a newline
+  cannot be listed.
 - No interactive confirmation.
 - The consumer's commit gate is named `precommit`.
 - `release` depends on `prerelease`, never on `precommit` directly.

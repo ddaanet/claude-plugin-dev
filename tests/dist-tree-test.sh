@@ -46,6 +46,7 @@ manual/dogfood.md
 manual/gates.md
 manual/size-check.md
 manual/frontmatter-check.md
+manual/release-manifests.md
 dogfood.sh
 gates.just
 install.sh
@@ -53,6 +54,7 @@ release.just
 run-bats.sh
 update.sh
 release.sh
+release-manifests.sh
 release-marketplace.sh
 release-preflight.sh
 release-publish.sh

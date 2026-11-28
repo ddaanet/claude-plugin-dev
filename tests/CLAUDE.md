@@ -15,7 +15,9 @@ failure rolled back), `-first`, `-lost-tag`, `-push-route`, `-tags`,
 `release-core-root-skip-test.sh` (which runs the `release-core` suite under a
 stub `id` printing 0, to pin its root guard),
 `release-dist-{publish,resume,refusal,optin}-test.sh` (`release.sh` publishing
-the `dist` branch),
+the `dist` branch), `release-manifests{,-bump}-test.sh` (`release.manifests`:
+the check's refusals; the extras bumped with the manifest, rolled back with it,
+and resume on a tag over mismatched ones),
 `self-release-{publish,refusal,branch,amend,handoff}-test.sh` (`-branch`:
 releasing from `dev`; `-amend`: an amended release commit; `-handoff`: the
 handoff files the release commit takes, as `release-handoff`),
