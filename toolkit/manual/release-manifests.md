@@ -48,5 +48,4 @@ are restored with `plugin.json` and you run the same command again.
 `just resume-release` runs the same check on the tag's commit, with the tag's
 version. A tag over manifests that disagree was not made by a release, typically
 a hand re-tag, so the resume refuses with `nothing was done` and names the
-commit; re-create the tag on a commit that holds them, or delete it and release
-again. A tag whose commit has no `release.manifests` checks nothing.
+commit. A tag whose commit has no `release.manifests` checks nothing.
