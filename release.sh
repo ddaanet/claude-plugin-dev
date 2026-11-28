@@ -99,7 +99,6 @@ else
     release_commit=$(git rev-parse "$tag^{commit}")
     extra_manifests_check "$release_commit" "$V" || {
         printf 'hint: %s names commit %s, whose release.manifests files are not all at %s; no release made it.\n' "$tag" "$(git rev-parse --short "$release_commit")" "$V" >&2
-        printf '      Re-create the tag on a commit that holds them, or delete it and release again.\n' >&2
         die "release.manifests was refused for $tag (see release.manifests: lines above) — nothing was done"
     }
     dist_opted_in "$release_commit"
