@@ -24,7 +24,7 @@ dotfiles).
   completes a release that landed only partially — a rejected push, a failed
   `gh` call — by probing what already happened and doing only what is missing.
   It is a no-op that says so when everything already landed. Its steps live in
-  five `release-*.sh` files beside it, which it sources; they are not run on
+  six `release-*.sh` files beside it, which it sources; they are not run on
   their own.
 - **`dist.sh`** — the dist branch's script, used by `release.sh` and
   `dogfood.sh`. It reads `dist.include` and builds, checks, validates and
@@ -223,6 +223,13 @@ environment under `plugin-dev/` — most visibly a `plugin-dev/memory` gitlink
 that makes a bare `git submodule status` fail for the whole repo. No manual
 cleanup is needed: the first pull of a `dist-` tag deletes all of it in the same
 commit.
+
+## Extra manifests
+
+A plugin that lists further JSON manifests in a root `release.manifests` has
+each release bump their `.version` with `plugin.json`'s, in the one release
+commit. Nothing changes without the file. How to opt in and what is refused is
+in [manual/release-manifests.md](manual/release-manifests.md).
 
 ## The dist branch
 

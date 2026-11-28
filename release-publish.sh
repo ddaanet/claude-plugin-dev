@@ -72,6 +72,7 @@ bump_commit_tag() {
     jq --arg v "$V" '.version = $v' "$manifest" > "$tmp"
     mv "$tmp" "$manifest"
     git add "$manifest"
+    extra_manifests_write || rollback_bump "$prev" "could not write the extra manifests"
     # The handoff files clean_pathspecs exempts in the plugin repo ride this
     # commit as they are on disk: present, their content; absent, deleted. The
     # list is every one that differs from HEAD on disk or in the index, and an
@@ -111,7 +112,7 @@ rollback_bump() {
     # the same command runs again.
     local prev="$1" why="$2"
     shift 2
-    git checkout HEAD -- "$manifest"
+    git --literal-pathspecs checkout HEAD -- "$manifest" ${extra_manifests[@]+"${extra_manifests[@]}"}
     [ "$#" -eq 0 ] || git reset -q HEAD -- "$@"
     printf 'hint: the manifest was rolled back to %s and nothing was tagged.\n' "$prev" >&2
     printf '      fix what was reported above, then run the same command again.\n' >&2
