@@ -35,8 +35,8 @@ problem and stops with nothing committed or tagged. It refuses:
 - a path with a leading `/`, a trailing `/`, or an empty, `.` or `..` component;
 - `.claude-plugin/plugin.json` itself, or a path listed twice;
 - a path that is not a regular file in the commit (a missing file, a symlink);
-- a file that is not valid JSON, or whose `.version` is missing or not a
-  non-empty string;
+- a file that is not exactly one JSON object, or whose `.version` is missing or
+  not a non-empty string;
 - a `.version` that differs from `plugin.json`'s; the line names both files and
   both versions.
 

@@ -102,11 +102,12 @@ bump_commit_tag() {
 
 write_version() {
     # $1 = a JSON manifest. Sets its .version to $V. Each step is tested
-    # explicitly, for extra_manifests_write runs it on the left of an `||`.
-    local tmp
-    tmp=$(mktemp "${TMPDIR:-/tmp}/release-publish.XXXXXX") || return 1
-    jq --arg v "$V" '.version = $v' "$1" > "$tmp" || return 1
-    mv "$tmp" "$1"
+    # explicitly, for extra_manifests_write runs it on the left of an `||`. The
+    # manifest is read by redirection and rewritten in place through the file, so
+    # a path starting with "-" is no option and its mode and exec bit survive.
+    local out
+    out=$(jq --arg v "$V" '.version = $v' < "$1") || return 1
+    printf '%s\n' "$out" > "$1"
 }
 
 rollback_bump() {
