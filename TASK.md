@@ -1,12 +1,11 @@
 ## Current task
 
-`plans/2026-11-28-release-extra-manifests.md` is implemented on `dev` (feature
-`6122c62`, review fix `ba73b2f`, both reviewed medium; only lows remain).
-`release-publish.sh` stayed under the cap, so no split; my human partner
-confirmed no unconditional split.
-
-## Remaining
-
-- Once a toolkit dist tag ships the feature (trigger: the next `just release`),
-  drop a note in `~/code/handoff/inbox/` naming that dist tag; the consumer's
-  side is theirs.
+Implementing `plans/2026-11-30-sandbox-deny-vendored-tree.md`: `install.sh` adds
+`./plugin-dev` to the consumer's `.sandbox.filesystem.denyWrite`, so a sandboxed
+command cannot rewrite the hook scripts that run unsandboxed. The probe (step 1,
+`plans/2026-11-30-sandbox-deny-vendored-tree/reports/probe.md`) showed Claude
+Code already refuses sandboxed writes into the loaded dogfood copy, so
+`./dist/plugin` gets no entry. My human partner approved the plan. First action:
+load `edify:dispatch`, then dispatch plan step 2, the red suite
+`tests/install-sandbox-test.sh` (Sonnet), with the fixture taken from
+`tests/install-settings-test.sh`.
