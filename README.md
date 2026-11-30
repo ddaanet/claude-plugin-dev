@@ -183,7 +183,12 @@ without the plugin and says so.
 
 Once `install.sh` has added its `denyWrite` entry, the sandbox denies writes
 into `plugin-dev/`, so run `just update-plugin-dev` at the `!` prompt of an
-agent session, or in your own shell, not through the agent's Bash tool.
+agent session, or in your own shell, not through the agent's Bash tool;
+sandboxed, it refuses up front. Any other sandboxed command that writes under
+`plugin-dev/` is refused too: a `git checkout`, `git merge`, `git rebase` or
+`git stash pop` that crosses a commit changing the vendored toolkit fails
+partway and can leave a half-applied checkout, so run those at the `!` prompt or
+in your own shell as well.
 
 ```sh
 just update-plugin-dev                 # newest dist tag on the remote
