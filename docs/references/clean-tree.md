@@ -138,14 +138,14 @@ it is new again, and rides it. An unmerged one is refused in the pre-flight with
 its name, because staging it from disk marks it resolved and would commit its
 conflict markers.
 
-A failure while staging them, or a commit the consumer's gate refuses, goes
-through one rollback: the manifest is restored from HEAD and the handoff paths
-are unstaged back to HEAD, whatever was staged in them before the run, their
-content on disk untouched. A file left unstaged before the run is unstaged after
-it and does not ride the commit that fixes the gate; the re-run takes them. A
-first release makes no commit and `--resume` makes none either, so neither
-carries them; a dirty frame then waits for the next commit, as it would without
-the exemption.
+A failure writing or staging a manifest, a failure while staging them, or a
+commit the consumer's gate refuses, goes through one rollback: the manifest is
+restored from HEAD and the handoff paths are unstaged back to HEAD, whatever was
+staged in them before the run, their content on disk untouched. A file left
+unstaged before the run is unstaged after it and does not ride the commit that
+fixes the gate; the re-run takes them. A first release makes no commit and
+`--resume` makes none either, so neither carries them; a dirty frame then waits
+for the next commit, as it would without the exemption.
 
 The marketplace repo keeps refusing them. No commit there would take them, so an
 exemption would only let them stay dirty past a release.

@@ -147,7 +147,8 @@ present tense.
   an opted-in plugin, are an idempotent block that probes remote state before
   acting.
 - A refusal carries the diagnosis and the next command.
-- A commit a consumer's gate refuses is rolled back.
+- A commit a consumer's gate refuses, or a manifest write that fails, is rolled
+  back.
 - The clean-tree check exempts only the gitlore memory gitlink, and in the
   plugin repo the root `TASK.md` and `TODO.md`, which the release commit takes
   as they are on disk, an unmerged one refused; it compares both the worktree
