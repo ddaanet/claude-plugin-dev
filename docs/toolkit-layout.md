@@ -129,6 +129,10 @@ when a bullet and the tree disagree.
   how to choose the input pathspecs so a cached pass stays true, the
   tool-version list and the quiet runner. `toolkit/README.md` keeps a stub
   section pointing here.
+- `toolkit/manual/check-refs.md` — the manual's reference-check chapter: what a
+  broken reference is, the wiring, the exempt list, the shipped-file rule under
+  `dist.include` and the report. `toolkit/README.md` keeps a stub section
+  pointing here.
 - `toolkit/manual/size-check.md` — the manual's size-check chapter: the byte
   metric and the two caps, wiring `check-size` uncached, the scope skips in
   order, the `size.exempt` format and refusals, and the report.

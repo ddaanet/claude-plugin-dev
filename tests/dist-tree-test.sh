@@ -44,6 +44,7 @@ dist.sh
 manual/dist-branch.md
 manual/dogfood.md
 manual/gates.md
+manual/check-refs.md
 manual/size-check.md
 manual/frontmatter-check.md
 manual/release-manifests.md
