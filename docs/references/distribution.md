@@ -162,6 +162,26 @@ only when the result differs from it. A jq failure over an existing
 fall-through to writing a fresh one, which would mean an install silently
 replacing a consumer's whole configuration.
 
+The same pass adds `./plugin-dev` to `.sandbox.filesystem.denyWrite`, by exact
+match, keeping every other key and element. Hooks run unsandboxed, so a
+sandboxed Bash call that rewrote the vendored hook scripts would get its code
+run unsandboxed by the next hook. Claude Code merges the array across scopes, so
+the entry adds to the consumer's own. The report names it as
+`denies sandbox writes into ./plugin-dev`; the "wired the version-guard and
+dogfood hooks" line prints only when a hook was added.
+
+Two alternatives are rejected. Copying the hook scripts to `.claude/hooks` moves
+the target without removing it: that directory is as writable as `plugin-dev/`,
+and the copy would drift from the vendored source. An `excludedCommands` entry
+for `just update-plugin-dev` and `just dogfood` fails because the consumer's
+`justfile` is writable: a sandboxed command could rewrite an excluded recipe,
+then have it run unsandboxed. Both recipes run at the `!` prompt or in the
+human's shell. The `.git` hooks and config that `version-guard.sh`'s `git` call
+reads are already write-denied by Claude Code, so that call needs nothing.
+`update-plugin-dev` does not re-run `install.sh`, so an existing consumer adds
+the entry by re-running it from its own shell, or by hand
+([the migration note](../../toolkit/migrations/v0.18.0.md)).
+
 Re-running `install.sh` is a no-op. The one thing it rewrites is the
 version-guard's earlier unquoted command, requoted in place under whatever
 matcher the consumer gave it, because a path with a space split the bare one and

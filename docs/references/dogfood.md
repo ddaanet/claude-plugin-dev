@@ -85,6 +85,15 @@ and exit 2 from a `PreToolUse` hook blocks the tool call. A parse error exits 5
 in 1.7 (probed) and 4 in 1.6 (read from its source, not run), so the choice of
 exit 1 holds whichever version meets the payload.
 
+**Bash is covered by Claude Code, not by a `denyWrite` entry.** The guard sees
+only `Write`, `Edit` and `NotebookEdit`. A sandboxed Bash write into a loaded
+plugin root is refused by Claude Code itself: a probe on CC 2.1.332 appended to
+a file under a loaded `dist/plugin/` with no `denyWrite` entry and got
+`Read-only file system`, while a control file in the project root was written.
+So `install.sh` adds no entry for `./dist/plugin`, only for `./plugin-dev`,
+which is not loaded as a plugin (see [distribution.md](distribution.md)). Only a
+copy inside the project was probed.
+
 ## The session check reports; it does not refuse
 
 `session-start` speaks in two cases and is silent otherwise.

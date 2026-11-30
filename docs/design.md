@@ -99,6 +99,9 @@ present tense.
 - **One `install.sh` bootstraps and wires in a single invocation** — subtree
   add, justfile import, and the version-guard and two dogfood hooks into
   `.claude/settings.json`.
+- `install.sh` also adds `./plugin-dev` to `.sandbox.filesystem.denyWrite`:
+  hooks run unsandboxed, so a sandboxed write to the vendored hook scripts would
+  run as unsandboxed code. No hook copy, no `excludedCommands` entry.
 - The first install is `curl … | bash` at a dist tag.
 - `install.sh` takes its target from `$PWD`, not an argument.
 - The update flow lives in `update.sh`, not in the recipe body.
@@ -287,6 +290,8 @@ present tense.
   user's entries, with no probe for the copy, the directory or a prior entry.
 - `just dogfood` syncs and does nothing else: it starts no `claude` and depends
   on no gate.
+- Claude Code refuses a sandboxed write into the loaded copy, so `dist/plugin`
+  gets no `denyWrite` entry.
 - `install.sh` wires the hooks; `.envrc`, `.gitignore` and `clean` are
   documented, not edited, and the sync refuses until git ignores the copy.
 - Existing consumers migrate by a printed note; breaking the hand-copied shims

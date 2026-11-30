@@ -144,6 +144,10 @@ says so.
 
 ## Updating in a plugin
 
+Because the sandbox now denies writes into `plugin-dev/`, run
+`just update-plugin-dev` at the `!` prompt of an agent session, or in your own
+shell, not through the agent's Bash tool.
+
 ```sh
 just update-plugin-dev                 # newest dist tag on the remote
 just update-plugin-dev dist-vX.Y.Z     # or pin one
