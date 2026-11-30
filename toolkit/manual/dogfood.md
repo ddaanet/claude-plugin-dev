@@ -118,8 +118,8 @@ colliding, fails the same way; a re-run repairs it.
 Run `just dogfood` from your own shell, not through an agent's Bash tool: the
 recipe is deliberately not excluded from the sandbox, because the justfile it
 runs from is writable by a sandboxed command, and an excluded recipe could be
-rewritten and then run unsandboxed. Whether or not your plugin ships a
-`.mcp.json`. The command sandbox masks a set of dotfiles in the project root,
+rewritten and then run unsandboxed. This holds whether or not your plugin ships
+a `.mcp.json`. The command sandbox masks a set of dotfiles in the project root,
 `.mcp.json` among them, and a sandboxed sync does not skip the masks. A
 character-device mask makes rsync warn `skipping non-regular file` and keep the
 copy's old `.mcp.json`, so a changed MCP config goes stale. A zero-byte mask is

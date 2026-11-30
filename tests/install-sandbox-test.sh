@@ -245,6 +245,17 @@ assert_eq "$(deny_of "$settings_json")" '["./plugin-dev"]' \
     "a wired consumer without the entry gets it"
 assert_eq "$(bullets_of)" "1" "only the entry is reported, the hooks being wired"
 
+echo "=== install.sh: fully wired, hand-formatted settings file (a reformat-only rewrite) ==="
+install_into_consumer ""
+jq --tab . "$settings_json" > "$sandbox/settings.new"
+cat "$sandbox/settings.new" > "$settings_json"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+assert_eq "$rc" "0" "the reformat re-run exit code"
+if grep -q 'already installed, nothing to do' <<<"$out"; then
+    fail "a run that rewrote the file does not claim nothing to do"
+fi
+assert_contains "$out" "settings.json (rewritten into jq's format)" "a rewrite is named in the report"
+
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
     exit 1
