@@ -256,6 +256,17 @@ if grep -q 'already installed, nothing to do' <<<"$out"; then
 fi
 assert_contains "$out" "settings.json (rewritten into jq's format)" "a rewrite is named in the report"
 
+echo "=== install.sh: reformat-only rewrite in a run that reports a justfile change ==="
+install_into_consumer ""
+jq --tab . "$settings_json" > "$sandbox/settings.new"
+cat "$sandbox/settings.new" > "$settings_json"
+sed -i.bak '/^import .plugin-dev\/release.just.$/d' "$consumer/justfile"
+rm -f "$consumer/justfile.bak"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+assert_eq "$rc" "0" "the mixed re-run exit code"
+assert_contains "$out" "justfile (added import)" "the justfile change is reported"
+assert_contains "$out" "settings.json (rewritten into jq's format)" "the rewrite is named beside another entry"
+
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
     exit 1

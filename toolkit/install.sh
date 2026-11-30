@@ -176,6 +176,7 @@ EOF
     changed+=("justfile (created)")
 fi
 
+settings_mark=${#changed[@]}
 # 3. .claude/settings.json hook block. Append each hook only if not already
 # present, and write only if that changed something.
 #
@@ -304,7 +305,7 @@ else
     fi
     # Whenever the file is written the report names it, even when no line above
     # fired: a hand-formatted file differs from jq's output byte for byte.
-    if [ "${#changed[@]}" -eq 0 ]; then
+    if [ "${#changed[@]}" -eq "$settings_mark" ]; then
         changed+=("$settings (rewritten into jq's format)")
     fi
 fi
