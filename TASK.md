@@ -1,11 +1,10 @@
 ## Current task
 
-Implementing `plans/2026-11-30-sandbox-deny-vendored-tree.md`: `install.sh` adds
-`./plugin-dev` to the consumer's `.sandbox.filesystem.denyWrite`, so a sandboxed
-command cannot rewrite the hook scripts that run unsandboxed. The probe (step 1,
-`plans/2026-11-30-sandbox-deny-vendored-tree/reports/probe.md`) showed Claude
-Code already refuses sandboxed writes into the loaded dogfood copy, so
-`./dist/plugin` gets no entry. My human partner approved the plan. First action:
-load `edify:dispatch`, then dispatch plan step 2, the red suite
-`tests/install-sandbox-test.sh` (Sonnet), with the fixture taken from
-`tests/install-settings-test.sh`.
+Release the toolkit as 0.18.0 through `edify:release`: `dev` carries the
+extra-manifests feature (6122c62, f00a571) and the sandbox denyWrite change for
+`./plugin-dev` (3a92417, with review fixes 2a8d8f6, dc936cf and refactor
+c12fd37). Each of those commits had its per-commit medium review, but none of
+the release's own steps (simplify, the Fable and Codex release reviews over
+`main...dev`) has run. The migration note `toolkit/migrations/v0.18.0.md` is
+already written, not marked breaking. First action: load `edify:release` and
+start at its step 1.

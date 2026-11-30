@@ -229,14 +229,9 @@ add_hook() {
 # The sandbox denies writes into the vendored hook scripts, so a Bash call from
 # the session cannot rewrite them. Exact match only: a near miss such as
 # "./plugin-dev/" is the consumer's own entry and is kept as it is.
+deny_present='any(.sandbox.filesystem.denyWrite[]?; . == "./plugin-dev")'
 deny_plugin_dev() {
-    jq '
-      if any(.sandbox.filesystem.denyWrite[]?; . == "./plugin-dev")
-      then .
-      else .sandbox //= {} |
-           .sandbox.filesystem //= {} |
-           .sandbox.filesystem.denyWrite = ((.sandbox.filesystem.denyWrite // []) + ["./plugin-dev"])
-      end'
+    jq "if $deny_present then . else .sandbox.filesystem.denyWrite += [\"./plugin-dev\"] end"
 }
 
 # shellcheck disable=SC2016  # ${CLAUDE_PROJECT_DIR} is for Claude Code to expand at hook-fire time, not bash now.
@@ -265,9 +260,7 @@ if [ -f "$settings" ] && jq -e --arg l "$legacy_hook_cmd" \
     requoted=1
 fi
 deny_added=1
-if [ -f "$settings" ] && jq -e \
-    'any(.sandbox.filesystem.denyWrite[]?; . == "./plugin-dev")' \
-    "$settings" > /dev/null; then
+if [ -f "$settings" ] && jq -e "$deny_present" "$settings" > /dev/null; then
     deny_added=0
 fi
 
