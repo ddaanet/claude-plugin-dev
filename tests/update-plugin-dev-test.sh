@@ -309,6 +309,41 @@ if [ -f "$consumer/plugin-dev/VERSION" ]; then fail "anchor: the pulled tree sti
 assert_contains "$out" "NOTE-1.0.1" "no-incoming-VERSION update prints the crossed note"
 assert_not_contains "$out" "version unknown" "no-incoming-VERSION update does not give up on the range"
 
+# A prefix the sandbox (or a read-only mount) refuses writes into must stop the
+# update before anything is fetched or merged: otherwise the fetch and the squash
+# commit land and the merge dies partway on `Read-only file system`, leaving the
+# repo mid-merge. chmod a-w stands in for the refusal; it does not bind root.
+echo "=== update-plugin-dev: an unwritable plugin-dev/ refuses before touching anything ==="
+if [ "$(id -u)" = "0" ]; then
+    echo "skipped: running as root, where chmod a-w does not block writes"
+else
+    new_sandbox
+    run_in "$consumer" allow_file git subtree add --prefix=plugin-dev "$toolkit" dist-v1 --squash
+    assert_eq "$rc" "0" "vendor for the unwritable-prefix scenario"
+    make_toolkit_release "$toolkit" v1.0.1 1.0.1
+    printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+        "$repo_root" > "$consumer/justfile"
+    git -C "$consumer" add justfile
+    git -C "$consumer" commit -qm "consumer: justfile"
+    head_before="$(git -C "$consumer" rev-parse HEAD)"
+    tree_before="$(git -C "$consumer" ls-files -s)"
+
+    chmod a-w "$consumer/plugin-dev"
+    run_in "$consumer" allow_file just --set toolkit_url "$toolkit" update-plugin-dev dist-v1.0.1
+    chmod u+w "$consumer/plugin-dev"
+
+    assert_eq "$((rc != 0))" "1" "unwritable-prefix update exits non-zero"
+    assert_contains "$out" "write into plugin-dev/ is refused" "unwritable-prefix update names the refusal"
+    assert_contains "$out" "at the ! prompt" "unwritable-prefix update says where to run it"
+    assert_eq "$(git -C "$consumer" rev-parse HEAD)" "$head_before" "unwritable-prefix update leaves HEAD alone"
+    assert_eq "$(git -C "$consumer" ls-files -s)" "$tree_before" "unwritable-prefix update leaves the index alone"
+    assert_eq "$(git -C "$consumer" status --porcelain)" "" "unwritable-prefix update leaves the tree clean"
+    assert_eq "$(cat "$consumer/plugin-dev/VERSION")" "1.0.0" "unwritable-prefix update leaves VERSION alone"
+    if git -C "$consumer" rev-parse -q --verify MERGE_HEAD >/dev/null; then
+        fail "unwritable-prefix update left a merge in progress"
+    fi
+fi
+
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
     exit 1

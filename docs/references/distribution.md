@@ -176,10 +176,16 @@ and the copy would drift from the vendored source. An `excludedCommands` entry
 for `just update-plugin-dev` and `just dogfood` fails because the consumer's
 `justfile` is writable: a sandboxed command could rewrite an excluded recipe,
 then have it run unsandboxed. Both recipes run at the `!` prompt or in the
-human's shell. The `.git` hooks and config that `version-guard.sh`'s `git` call
-reads are already write-denied by Claude Code, so that call needs nothing.
-`update-plugin-dev` does not re-run `install.sh`, so an existing consumer adds
-the entry by re-running it from its own shell, or by hand
+human's shell. `update.sh` probes a file create under the prefix before it
+fetches and refuses when that fails, because a refusal met mid-merge leaves the
+subtree half-updated. The entry binds every sandboxed write under `plugin-dev/`,
+so a `git checkout`, `git merge`, `git rebase` or `git stash pop` that crosses a
+commit changing the vendored toolkit fails partway too; those run at the `!`
+prompt or in the human's shell. The `.git` hooks and config that
+`version-guard.sh`'s `git` call reads are already write-denied by Claude Code,
+so that call needs nothing. `update-plugin-dev` does not re-run `install.sh`, so
+an existing consumer adds the entry by re-running it from its own shell, or by
+hand
 ([the migration note](../../toolkit/migrations/v0.18.0.md)).
 
 Re-running `install.sh` is a no-op. The one thing it rewrites is the
