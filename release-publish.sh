@@ -67,7 +67,7 @@ bump_commit_tag() {
     fi
     local prev
     prev=$(jq -r .version "$manifest")
-    write_version "$manifest"
+    write_version "$manifest" || rollback_bump "$prev" "could not write $manifest"
     git add "$manifest"
     extra_manifests_write || rollback_bump "$prev" "could not write the extra manifests"
     # The handoff files clean_pathspecs exempts in the plugin repo ride this
