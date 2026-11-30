@@ -54,7 +54,6 @@ dist_opted_in() {
 }
 
 bump_commit_tag() {
-    local tmp
     if [ "$first_release" = 1 ]; then
         # The manifest already holds $V — a first release publishes it as-is, so
         # there is nothing to rewrite and nothing to commit. Tag HEAD, which
@@ -68,9 +67,7 @@ bump_commit_tag() {
     fi
     local prev
     prev=$(jq -r .version "$manifest")
-    tmp=$(mktemp "${TMPDIR:-/tmp}/release-publish.XXXXXX")
-    jq --arg v "$V" '.version = $v' "$manifest" > "$tmp"
-    mv "$tmp" "$manifest"
+    write_version "$manifest"
     git add "$manifest"
     extra_manifests_write || rollback_bump "$prev" "could not write the extra manifests"
     # The handoff files clean_pathspecs exempts in the plugin repo ride this
@@ -101,6 +98,15 @@ bump_commit_tag() {
     git tag -a "$tag" -m "Release $V"
     acted=1
     note "manifest + tag: $tag created locally"
+}
+
+write_version() {
+    # $1 = a JSON manifest. Sets its .version to $V. Each step is tested
+    # explicitly, for extra_manifests_write runs it on the left of an `||`.
+    local tmp
+    tmp=$(mktemp "${TMPDIR:-/tmp}/release-publish.XXXXXX") || return 1
+    jq --arg v "$V" '.version = $v' "$1" > "$tmp" || return 1
+    mv "$tmp" "$1"
 }
 
 rollback_bump() {
