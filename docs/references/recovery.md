@@ -131,7 +131,9 @@ and left in place it is a dirty tree that `common_preflight` refuses, blocking
 the gate or the leftover. So the commit is guarded and the manifest restored
 from HEAD, returning the tree to what the run found: a refused commit means
 satisfy the gate and run the same command again, and recovery is not involved.
-Only the commit is guarded — a `pre-commit` hook cannot fail `git tag`.
+The manifest write and its staging are guarded the same way, since a failure
+there leaves the same dirty tree; the tag is not — a `pre-commit` hook cannot
+fail `git tag`.
 
 The marketplace commit is guarded the same way, and there the argument is one
 step stronger. It is the last step of a release and its only write outside the

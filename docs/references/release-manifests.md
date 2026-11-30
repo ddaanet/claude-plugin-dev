@@ -57,10 +57,11 @@ hand bump's tier differs from the release's, and a forgotten bump passes the
 gate and shows only on the next commit, which then needs a sync commit after the
 tag.
 
-A failed release commit rolls the extras back with `plugin.json`, in the
-worktree and the index, through literal pathspecs, so a path with a space or a
-glob character is restored as written. The accepted paths are held in a global
-array filled by a `read` loop, not `mapfile`, which bash 3.2 lacks.
+A failed manifest write or release commit rolls the extras back with
+`plugin.json`, in the worktree and the index, through literal pathspecs, so a
+path with a space or a glob character is restored as written. The accepted paths
+are held in a global array filled by a `read` loop, not `mapfile`, which bash
+3.2 lacks.
 
 **Resume refuses rather than finishes.** The release commit stages every extra
 with `plugin.json`, so a tag whose commit lists a manifest at another version
