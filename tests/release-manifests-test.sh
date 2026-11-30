@@ -5,8 +5,8 @@
 # Scope: the refusals of the release.manifests check (extra_manifests_check) --
 # a path not in canonical form, one naming the main manifest, a repeat, a path
 # that is not a regular file in the commit, a blob that does not parse, a
-# .version that is missing or not a non-empty string, and one unequal to the
-# manifest's -- each refusing with nothing committed, tagged or published; every
+# stream of several documents, a .version that is missing or not a non-empty
+# string, and one unequal to the manifest's -- each refusing with nothing committed, tagged or published; every
 # problem reported before the die; the list read from the commit, never from
 # disk; and an absent list releasing as before.
 # Siblings: release-manifests-bump-test.sh (the bump, rollback and resume) and
@@ -300,6 +300,15 @@ assert_contains "$out" "missing.json" "several problems: names the missing file"
 assert_contains "$out" "broken.json" "several problems: names the unparseable blob"
 assert_contains "$out" "old.json" "several problems: names the mismatched manifest"
 assert_contains "$out" "/abs.json" "several problems: names the non-canonical path"
+
+echo "=== release.manifests: a JSON stream of two documents is refused ==="
+new_sandbox "1.2.3"
+printf '{"version":"1.2.3"} {}\n' > "$plugin/stream.json"
+set_list "stream.json"
+commit_push "two documents"
+expect_refused "two-document stream"
+assert_contains "$out" "stream.json" "two-document stream: names the file"
+assert_contains "$out" "exactly one JSON object" "two-document stream: says why"
 
 echo "=== release.manifests: the list is read from the commit, not from disk ==="
 new_sandbox "1.2.3"

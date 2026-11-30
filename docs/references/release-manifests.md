@@ -30,7 +30,8 @@ release, the tag's commit in a resume. It reports every problem, each on a
   a trailing `/`);
 - the main manifest itself, or a path listed twice;
 - a path that is not a regular file in the commit;
-- a file that is not JSON or whose `.version` is not a non-empty string;
+- a file that is not exactly one JSON object or whose `.version` is not a
+  non-empty string;
 - a `.version` unequal to `plugin.json`'s, the line naming the file, both
   versions and the file it was compared with.
 

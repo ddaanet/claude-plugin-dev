@@ -4,9 +4,10 @@
 #
 # Scope: what a release does with the manifests release.manifests lists -- the
 # release commit and tag carry each at the new version (read from the tag's
-# commit, never from disk), a path with a space, a first release, a refused
-# release commit rolling the extras back with the main manifest, resume after a
-# stopped push, and resume refusing a hand-made tag whose commit carries
+# commit, never from disk), an executable manifest staying executable, a path
+# with a space, named - or -x.json, or ending in a space, a first release, a
+# refused release commit rolling the extras back with the main manifest, resume
+# after a stopped push, and resume refusing a hand-made tag whose commit carries
 # mismatched manifests.
 # Siblings: release-manifests-test.sh (the refusals) and the other
 # tests/release-*-test.sh suites.
@@ -219,6 +220,32 @@ assert_eq "$(tag_version v1.2.4 "my dir/my manifest.json")" "1.2.4" "spaced path
 assert_eq "$(git -C "$plugin" diff-tree --no-commit-id --name-only -r 'v1.2.4^{commit}' | sort)" \
     "$(printf '.claude-plugin/plugin.json\nmy dir/my manifest.json')" "spaced path: the release commit carries both"
 assert_eq "$(git -C "$plugin" status --porcelain)" "" "spaced path leaves the tree clean"
+
+echo "=== release: the bump keeps an executable manifest's mode and leaves no temp file ==="
+new_sandbox "1.2.3"
+write_manifest run.json 1.2.3
+chmod 755 "$plugin/run.json"
+set_list "run.json"
+commit_push "executable extra manifest"
+assert_eq "$(git -C "$plugin" ls-tree HEAD run.json | cut -d' ' -f1)" "100755" "fixture: run.json is tracked 100755"
+mkdir "$sandbox/tmp"
+TMPDIR="$sandbox/tmp" run_in "$plugin" bash plugin-dev/release.sh patch
+assert_eq "$rc" "0" "executable manifest exit code ($out)"
+assert_eq "$(git -C "$plugin" ls-tree 'v1.2.4^{commit}' run.json | cut -d' ' -f1)" "100755" "executable manifest: the release commit keeps 100755"
+assert_eq "$(tag_version v1.2.4 run.json)" "1.2.4" "executable manifest: bumped"
+assert_eq "$(find "$sandbox/tmp" -mindepth 1 | wc -l | tr -d ' ')" "0" "executable manifest: no temp file left behind"
+
+for odd in "-" "-x.json" "trail.json "; do
+    echo "=== release: a manifest named '$odd' is bumped ==="
+    new_sandbox "1.2.3"
+    write_manifest "$odd" 1.2.3
+    set_list "$odd"
+    commit_push "manifest named $odd"
+    run_in "$plugin" bash plugin-dev/release.sh patch < /dev/null
+    assert_eq "$rc" "0" "name '$odd': exit code ($out)"
+    assert_eq "$(tag_version v1.2.4 "$odd")" "1.2.4" "name '$odd': the tag holds it at 1.2.4"
+    assert_eq "$(git -C "$plugin" status --porcelain)" "" "name '$odd': leaves the tree clean"
+done
 
 echo "=== release: a first release with equal extras tags HEAD and writes nothing new ==="
 new_sandbox ""

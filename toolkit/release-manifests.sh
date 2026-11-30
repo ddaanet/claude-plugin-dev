@@ -44,7 +44,7 @@ extra_manifests_check() {
         esac
         seen="$seen$p"$'\n'
         entry=""
-        read -r -d '' entry < <(git ls-tree -z --full-tree "$commit" -- "$p") || true
+        IFS= read -r -d '' entry < <(git ls-tree -z --full-tree "$commit" -- "$p") || true
         mode="${entry%% *}"
         got="${entry#*$'\t'}"
         if { [ "$mode" != 100644 ] && [ "$mode" != 100755 ]; } || [ "$got" != "$p" ]; then
@@ -54,6 +54,10 @@ extra_manifests_check() {
         blob=$(git cat-file blob "$commit:$p") || { extra_problem "could not read '$p' from $commit"; continue; }
         if ! jq empty <<<"$blob" 2>/dev/null; then
             extra_problem "'$p' is not valid JSON"
+            continue
+        fi
+        if ! jq -es 'length == 1 and (.[0] | type == "object")' <<<"$blob" >/dev/null 2>&1; then
+            extra_problem "'$p' is not exactly one JSON object"
             continue
         fi
         ver=$(jq -r '(.version? // empty) | select(type == "string" and length > 0)' <<<"$blob" 2>/dev/null) || ver=""
