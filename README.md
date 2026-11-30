@@ -120,7 +120,9 @@ nothing else here does.
 2. Adds `import 'plugin-dev/release.just'` to the plugin's `justfile` (creating
    one if absent).
 3. Wires the version-guard hook and the two dogfood hooks, the `PreToolUse` copy
-   guard and the `SessionStart` check, into `.claude/settings.json`.
+   guard and the `SessionStart` check, into `.claude/settings.json`, and adds
+   `./plugin-dev` to its `sandbox.filesystem.denyWrite`, so a sandboxed command
+   cannot rewrite the hook scripts the hooks run unsandboxed.
 
 It's idempotent — re-running with everything already in place is a no-op. The
 vendored copy at `plugin-dev/install.sh` can be re-run after clone or after
@@ -178,6 +180,10 @@ git ignores the copy, and a launch before `just dogfood` has created it starts
 without the plugin and says so.
 
 ## Updating in a plugin
+
+Because the sandbox now denies writes into `plugin-dev/`, run
+`just update-plugin-dev` at the `!` prompt of an agent session, or in your own
+shell, not through the agent's Bash tool.
 
 ```sh
 just update-plugin-dev                 # newest dist tag on the remote
