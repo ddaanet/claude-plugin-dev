@@ -68,7 +68,7 @@ bump_commit_tag() {
     local prev
     prev=$(jq -r .version "$manifest")
     write_version "$manifest" || rollback_bump "$prev" "could not write $manifest"
-    git add "$manifest"
+    git add "$manifest" || rollback_bump "$prev" "could not stage $manifest"
     extra_manifests_write || rollback_bump "$prev" "could not write the extra manifests"
     # The handoff files clean_pathspecs exempts in the plugin repo ride this
     # commit as they are on disk: present, their content; absent, deleted. The
@@ -102,7 +102,7 @@ bump_commit_tag() {
 
 write_version() {
     # $1 = a JSON manifest. Sets its .version to $V. Each step is tested
-    # explicitly, for extra_manifests_write runs it on the left of an `||`. The
+    # explicitly, for both callers run it on the left of an `||`. The
     # manifest is read by redirection and rewritten in place through the file, so
     # a path starting with "-" is no option and its mode and exec bit survive.
     local out
