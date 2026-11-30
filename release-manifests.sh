@@ -22,13 +22,12 @@ extra_manifests_check() {
     # comments), blank lines skipped. Residual bound: a path holding a newline
     # cannot be listed. Prints one release.manifests: line per problem on stderr
     # and returns 1 when there is any; otherwise fills extra_manifests.
-    local commit="$1" want="$2" list line p seen=$'\n' entry mode got blob ver
+    local commit="$1" want="$2" list p seen=$'\n' entry mode got blob ver
     extra_manifests=()
     extra_problems=0
     list=$(git cat-file blob "$commit:release.manifests" 2>/dev/null) || return 0
-    while IFS= read -r line; do
-        [ -n "$line" ] || continue
-        p="$line"
+    while IFS= read -r p; do
+        [ -n "$p" ] || continue
         # A leading slash, an empty, . or .. component, or a trailing slash all
         # leave a "//", "/./" or "/../" in the padded path.
         case "/$p/" in
@@ -79,14 +78,12 @@ extra_problem() {
 }
 
 extra_manifests_write() {
-    # Writes $V into each accepted manifest, as bump_commit_tag writes the main
-    # one, and stages them for the one release commit.
-    local p tmp
+    # Writes $V into each accepted manifest with write_version
+    # (release-publish.sh), as bump_commit_tag writes the main one, and stages them for the one release commit.
+    local p
     [ "${#extra_manifests[@]}" -gt 0 ] || return 0
     for p in "${extra_manifests[@]}"; do
-        tmp=$(mktemp "${TMPDIR:-/tmp}/release-manifests.XXXXXX") || return 1
-        jq --arg v "$V" '.version = $v' "$p" > "$tmp" || return 1
-        mv "$tmp" "$p" || return 1
+        write_version "$p" || return 1
     done
     git --literal-pathspecs add -- "${extra_manifests[@]}"
 }
