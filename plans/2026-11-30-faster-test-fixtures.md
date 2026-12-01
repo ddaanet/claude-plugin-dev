@@ -7,9 +7,8 @@ Prospective work, after the 0.18.0 release: cut the wall time of
 
 Each `tests/*-test.sh` run alone, in sequence, on 2026-12-01 at 8f1ae05, on an
 8-vCPU, 16 GB box with load around 4 from idle sessions. 78 suites, all green,
-326.5 s wall. `precommit` runs them one after another (`justfile`, the
-`for t in tests/*-test.sh` loop), so that is the gate's wall time. The longest
-suite, 15.4 s, is the floor a parallel run cannot go under.
+326.5 s wall, which was the gate's wall time while it ran them one after
+another. The longest suite, 15.4 s, is the floor a parallel run cannot go under.
 
 | Suite | s |
 | --- | --- |
@@ -42,7 +41,3 @@ in proportion.
   origins, seed repos and a toolkit split (about 15–30 git processes). Build one
   pristine fixture per suite and `cp -a` it per scenario, rewriting the origin
   URL (or using relative remote paths).
-- The gate runs suites serially on an 8-vCPU box. Running them in parallel is a
-  larger lever than any fixture change, but it changes the gate's shape and
-  output: a design question to raise before the fixture work, not folded into
-  it.
