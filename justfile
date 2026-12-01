@@ -47,9 +47,7 @@ precommit:
         bash -n "$t"
     done
     just _import-check
-    for t in tests/*-test.sh; do
-        bash "$t"
-    done
+    bash scripts/run-suites.sh
     echo ok
     record-sentinel
 

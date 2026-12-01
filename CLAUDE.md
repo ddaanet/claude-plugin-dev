@@ -33,6 +33,10 @@ Before adding, moving or editing a shipped file, open
   it is not shipped; covered by `tests/self-release-*-test.sh`. Its preflights
   live in the sourced sibling `scripts/self-release-preflight.sh`, split off to
   stay under the size cap.
+- `scripts/run-suites.sh` — runs the `tests/*-test.sh` suites for `precommit`,
+  eight in parallel. Safe because each suite builds its fixtures under its own
+  `mktemp` directory and only reads the repo; a suite that writes a fixed path
+  breaks that. Root-level, so it is not shipped.
 - `README.md` — presents this repo and carries the consumer install and update
   instructions. Root-level, so it is not shipped: the vendored manual is
   `toolkit/README.md`, and a change to the install or update flow has to land in
@@ -71,15 +75,16 @@ Runs `bash -n` and `shellcheck` on the shell scripts,
 over every file, `check-modes.sh` over `toolkit/`, a private `_import-check`
 that imports `release.just` into a stub consumer to catch justfile syntax errors
 (it imports `gates.just` beside it too), and then **every test under `tests/`**,
-found by the `tests/*-test.sh` glob, so a new suite is gated with no list to
-edit, each suite described in [tests/CLAUDE.md](tests/CLAUDE.md). A green
-`precommit` — including the one a pre-commit hook runs — is therefore evidence
-the whole release suite passed, not just the linters.
-**One script under test per suite file**, each carrying its own copy of the
-small assertion harness rather than sourcing a shared one: a suite that can be
-read and run alone is worth more than the duplicated six lines.
-**No suite file passes 20000 bytes**: a suite that would is split along its
-scenario groups into sibling files, each with its own fixture setup, and
+found by the `tests/*-test.sh` glob and run eight at a time by
+`scripts/run-suites.sh`, which prints each suite's output whole and lists the
+failures, so a new suite is gated with no list to edit, each suite described in
+[tests/CLAUDE.md](tests/CLAUDE.md). A green `precommit` — including the one a
+pre-commit hook runs — is therefore evidence the whole release suite passed, not
+just the linters. **One script under test per suite file**, each carrying its
+own copy of the small assertion harness rather than sourcing a shared one: a
+suite that can be read and run alone is worth more than the duplicated six
+lines. **No suite file passes 20000 bytes**: a suite that would is split along
+its scenario groups into sibling files, each with its own fixture setup, and
 `check-size.sh` fails the gate otherwise. It also runs `whitespace` and
 `format-docs`, which needs rumdl: `uv sync` once, and the recipe finds
 `.venv/bin/rumdl` whether or not direnv has exported it. Must be green before
