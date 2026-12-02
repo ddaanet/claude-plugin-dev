@@ -173,6 +173,10 @@ present tense.
 - The tree is built with plumbing from the release commit.
 - Validation runs in the pre-flight on `HEAD`, and again on the release commit
   before anything is pushed; a failure there undoes the release commit and tag.
+- A `just build` recipe, when the plugin has a `dist.include` and a public one,
+  runs in a copy of the commit's files with no `.git`; the tree is the commit's
+  entries with the build's additions, changes and deletions under the listed
+  paths. A justfile that does not parse is refused, never read as "no build".
 - The dist commit names its source in its subject, the branch is pushed without
   force, and `dist-vX.Y.Z` is a lightweight tag that is never moved.
 - A missing `dist.sh` beside a plugin with `dist.include` is a refusal.

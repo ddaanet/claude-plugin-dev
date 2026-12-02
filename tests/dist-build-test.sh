@@ -219,7 +219,7 @@ printf '#!/bin/sh\n' > "$repo/bin/tool"
 printf 'plan\n' > "$repo/plans/x.md"
 printf 'test\n' > "$repo/tests/t.sh"
 printf 'doc\n' > "$repo/docs/d.md"
-printf 'recipes\n' > "$repo/justfile"
+printf 'precommit:\n\t@true\n' > "$repo/justfile"
 gitlinks=(memory)
 set_include '# the shipped surface' '.claude-plugin' 'skills/' '' 'hooks' 'scripts' 'bin/' 'README.md' 'LICENSE'
 commit_fixture

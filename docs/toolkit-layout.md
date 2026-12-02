@@ -40,7 +40,10 @@ when a bullet and the tree disagree.
   allowlist at a consumer's root and builds, checks, validates and commits the
   tree holding only the listed paths; `release.sh` publishes it as the `dist`
   branch and `dogfood.sh sync` copies the same set. Not opted in, it does
-  nothing. Its build runs `check-refs.sh --tree` on the tree it built.
+  nothing. With a root justfile whose `build` recipe is public, `tree` runs it
+  in a copy of the commit and builds the tree from the commit's entries with the
+  build's changes over them; it sources `dist-build.sh` then. Its build runs
+  `check-refs.sh --tree` on the tree it built.
 - `toolkit/check-refs.sh` — refuses broken Markdown references: a link, image or
   reference definition whose relative target is missing (outside the exempt
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root
@@ -82,12 +85,14 @@ when a bullet and the tree disagree.
   the one reader of `size.exempt` and `refs.exempt`, and the scope rule both
   apply (`plugin-dev/` and root `plans/` as whole leading components).
   `dist.sh`'s `dist.include` reader stays its own.
-- `toolkit/dist-build.sh` — sourced by `dogfood.sh` on its `sync` path only,
-  from its own directory, executable like every shipped file that starts with
-  `#!`. Holds `list_ignored`, which lists the git-ignored paths of the repo and
-  its initialised submodules for the copy's exclude list, and reads the `$work`
-  scratch directory `dogfood.sh` sets. `pre-tool` and `session-start` never load
-  it.
+- `toolkit/dist-build.sh` — sourced by `dogfood.sh` on its `sync` path and by
+  `dist.sh tree`, from their own directory, executable like every shipped file
+  that starts with `#!`. Holds `list_ignored`, which lists the git-ignored paths
+  of the repo and its initialised submodules for the copy's exclude list, and
+  reads the `$work` scratch directory `dogfood.sh` sets; and `dist_has_build`
+  and `dist_run_build`, which tell whether a directory's own justfile has a
+  public `build` recipe and run it there, with the caller's message prefix in
+  `dist_prefix`. `pre-tool` and `session-start` never load it.
 - `toolkit/dogfood.sh` — the dogfood launcher's one script, with three
   subcommands. `sync` mirrors the plugin tree, minus git-ignored paths and every
   `.git`, into `dist/plugin/`, the copy the session loads; `pre-tool` is the

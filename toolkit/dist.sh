@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR  # follow the sourced sibling (needs -x)
 # The dist branch's one script. Run from a plugin repo's root, or given the
 # root (paths), it reads the dist.include allowlist and does the jobs release.sh
 # and dogfood.sh need:
@@ -69,38 +70,30 @@ cmd_tree() {
         i=$((i + 1))
     done
 
-    # Every entry of the commit, recursive, with sizes. An entry is in the
-    # result when it equals a listed path or sits under one.
+    # Every entry of the commit, recursive. An entry is in the result when it
+    # equals a listed path or sits under one, and, after a build, when the build
+    # left it a file (a gitlink: a directory) at that path.
     git ls-tree --full-tree -r -l -z "$commit" > "$tmp/ls"
     : > "$tmp/info"
-    : > "$tmp/files"
+    build_copy "$commit"
     while IFS= read -r -d '' entry; do
         meta="${entry%%$'\t'*}"
         path="${entry#*$'\t'}"
         read -r mode _ sha size <<<"$meta"
-        included=0
-        i=0
-        while [ "$i" -lt "$count" ]; do
-            p="${listed[$i]}"
-            if [[ "$path" == "$p" || "$path" == "$p/"* ]]; then
-                matched[i]=1
-                included=1
-            fi
-            i=$((i + 1))
-        done
+        if [ "$built" -eq 1 ] && ! kept_by_build "$mode" "$path"; then
+            continue
+        fi
+        mark_listed "$path"
         [ "$included" -eq 1 ] || continue
         case "$mode" in
             160000) problem "$path is a gitlink (submodule) in $commit; a gitlink cannot ship in the dist tree" ;;
             120000) problem "$path is a symlink in $commit; a symlink cannot ship in the dist tree" ;;
-            *)
-                printf '%s %s\t%s\0' "$mode" "$sha" "$path" >> "$tmp/info"
-                printf '%s\t%s\t%s\0' "$sha" "$size" "$path" >> "$tmp/files"
-                if [ "$path" = ".claude-plugin/plugin.json" ]; then
-                    manifest_sha="$sha"
-                fi
-                ;;
+            *) printf '%s %s\t%s\0' "$mode" "$sha" "$path" >> "$tmp/info" ;;
         esac
     done < "$tmp/ls"
+    if [ "$built" -eq 1 ]; then
+        overlay_build "$commit"
+    fi
 
     i=0
     while [ "$i" -lt "$count" ]; do
@@ -109,6 +102,20 @@ cmd_tree() {
         fi
         i=$((i + 1))
     done
+    GIT_INDEX_FILE="$tmp/index" git update-index -z --index-info < "$tmp/info"
+    tree="$(GIT_INDEX_FILE="$tmp/index" git write-tree)"
+    # The result's files, as "sha TAB size TAB path" records for the warnings.
+    git ls-tree --full-tree -r -l -z "$tree" > "$tmp/final"
+    : > "$tmp/files"
+    while IFS= read -r -d '' entry; do
+        meta="${entry%%$'\t'*}"
+        path="${entry#*$'\t'}"
+        read -r mode _ sha size <<<"$meta"
+        printf '%s\t%s\t%s\0' "$sha" "$size" "$path" >> "$tmp/files"
+        if [ "$path" = ".claude-plugin/plugin.json" ]; then
+            manifest_sha="$sha"
+        fi
+    done < "$tmp/final"
     if [ -z "$manifest_sha" ]; then
         problem "the dist tree has no .claude-plugin/plugin.json"
     elif ! git cat-file blob "$manifest_sha" | jq -e . >/dev/null 2>&1; then
@@ -116,11 +123,120 @@ cmd_tree() {
     fi
     [ "$problems" -eq 0 ] || exit 1
 
-    GIT_INDEX_FILE="$tmp/index" git update-index -z --index-info < "$tmp/info"
-    tree="$(GIT_INDEX_FILE="$tmp/index" git write-tree)"
     check_refs "$tree"
     warn_result "$tmp/files" "$manifest_sha"
     printf '%s\n' "$tree"
+}
+
+# mark_listed <path>: sets included to 1 when <path> equals a listed path or
+# sits under one, and marks each such listed path as matching something.
+mark_listed() {
+    local i=0 p
+    included=0
+    while [ "$i" -lt "$count" ]; do
+        p="${listed[$i]}"
+        if [[ "$1" == "$p" || "$1" == "$p/"* ]]; then
+            matched[i]=1
+            included=1
+        fi
+        i=$((i + 1))
+    done
+}
+
+# build_copy <commit>: when the commit's root holds a justfile whose own recipes
+# include a public build, check the commit's files out twice under $tmp, through
+# a temporary index so neither the caller's index nor its worktree is read or
+# written: $tmp/orig, never touched, and $tmp/copy, where the build runs. Sets
+# built to 1 then, else 0 and makes no copy. dist_has_build is the one judge of
+# the justfile; the root listing only decides whether a copy is worth making.
+build_copy() {
+    local here
+    built=0
+    copy="$tmp/copy"
+    orig="$tmp/orig"
+    root_has_justfile "$1" || return 0
+    here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    [ -f "$here/dist-build.sh" ] || die "dist-build.sh is missing beside dist.sh; run just update-plugin-dev"
+    # shellcheck source=dist-build.sh
+    source "$here/dist-build.sh"
+    # shellcheck disable=SC2034  # read by dist-build.sh's functions
+    dist_prefix=dist
+    checkout_commit "$1" "$copy"
+    if dist_has_build "$copy"; then
+        checkout_commit "$1" "$orig"
+        dist_run_build "$copy"
+        built=1
+    fi
+}
+
+# root_has_justfile <commit>: exit 0 when the commit's root holds a file named
+# justfile or .justfile in any letter case, which is what just accepts.
+root_has_justfile() {
+    local entry found=1
+    git ls-tree --full-tree -z "$1" > "$tmp/root"
+    shopt -s nocasematch
+    while IFS= read -r -d '' entry; do
+        if [[ "${entry%%$'\t'*}" == *" blob "* ]] \
+            && [[ "${entry#*$'\t'}" == justfile || "${entry#*$'\t'}" == .justfile ]]; then
+            found=0
+        fi
+    done < "$tmp/root"
+    shopt -u nocasematch
+    return "$found"
+}
+
+# checkout_commit <commit> <dir>: <commit>'s files, attributes applied, in the
+# new directory <dir>, a gitlink as an empty directory.
+checkout_commit() {
+    mkdir "$2"
+    GIT_INDEX_FILE="$tmp/copy.index" git read-tree "$1"
+    GIT_INDEX_FILE="$tmp/copy.index" git checkout-index -a --prefix="$2/"
+    rm -f "$tmp/copy.index"
+}
+
+# kept_by_build <mode> <path>: exit 0 when the built copy still holds, at <path>,
+# what a commit entry of <mode> there was: a regular file, or for a gitlink a
+# directory. A symlink entry is never kept: the built copy's own symlinks are
+# judged by overlay_build, so one the build replaced is not refused.
+kept_by_build() {
+    case "$1" in
+        160000) [ -d "$copy/$2" ] && [ ! -L "$copy/$2" ] ;;
+        120000) return 1 ;;
+        *) [ -f "$copy/$2" ] && [ ! -L "$copy/$2" ] ;;
+    esac
+}
+
+# overlay_build <commit>: after the build, every non-directory the copy holds
+# under a listed path. A symlink or anything but a file is refused. A file whose
+# bytes and execute bit equal its twin in $tmp/orig keeps the commit's entry,
+# already in $tmp/info. Any other, whether the build added or changed it, is
+# stored as the bytes it holds, no attribute applied, and its entry follows the
+# commit's in $tmp/info, where the later record for a path wins.
+overlay_build() {
+    local f path sha x ox
+    find "$copy" ! -type d -print0 | LC_ALL=C sort -z > "$tmp/after"
+    while IFS= read -r -d '' f; do
+        path="${f#"$copy"/}"
+        mark_listed "$path"
+        [ "$included" -eq 1 ] || continue
+        if [ -L "$f" ]; then
+            problem "$path is a symlink in the build of $1; a symlink cannot ship in the dist tree"
+            continue
+        elif [ ! -f "$f" ]; then
+            problem "$path is neither a file nor a directory in the build of $1; it cannot ship in the dist tree"
+            continue
+        fi
+        x=100644
+        [ ! -x "$f" ] || x=100755
+        ox=100644
+        [ ! -x "$orig/$path" ] || ox=100755
+        if [ -f "$orig/$path" ] && [ ! -L "$orig/$path" ] && [ "$ox" = "$x" ] \
+            && cmp -s "$orig/$path" "$f"; then
+            continue
+        fi
+        sha="$(git hash-object -w --no-filters -- "$f")"
+        printf '%s %s\t%s\0' "$x" "$sha" "$path" >> "$tmp/info"
+    done < "$tmp/after"
 }
 
 cmd_validate() {

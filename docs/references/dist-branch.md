@@ -64,10 +64,11 @@ A refused line is not matched against the tree, so it yields one refusal.
 entries equal to or under a listed path, and feeds them to
 `git update-index -z --index-info` on a temporary `GIT_INDEX_FILE`, then
 `write-tree`. No checkout, no worktree, no branch switch, and the user's index
-and working tree are never touched. Everything is NUL-delimited and pathspecs
-are literal (`GIT_LITERAL_PATHSPECS=1`), so a path with a space or a newline
-survives; a `git archive | tar` round trip or a `rsync` into a scratch repo
-would have touched the filesystem and its quoting instead.
+and working tree are never touched, with or without a build. Everything is
+NUL-delimited and pathspecs are literal (`GIT_LITERAL_PATHSPECS=1`), so a path
+with a space or a newline survives; a `git archive | tar` round trip or a
+`rsync` into a scratch repo would have touched the filesystem and its quoting
+instead.
 
 The tree is checked, not trusted. Refused: a listed path matching nothing; a
 gitlink or symlink anywhere in the result, because the gitlink is what the
@@ -80,6 +81,58 @@ not a font or an image; a root `README.md` under 40 words; no `LICENSE*` at the
 root and no `license` in `plugin.json`. They warn and never refuse, because they
 are the toolkit's reading of what draws review rather than the directory's
 published rule. They are computed on the result tree only.
+
+## A `build` recipe runs in a copy of the commit
+
+A plugin that generates files it ships, copies of shared modules for hosts that
+let a skill reach nothing outside its own directory, would otherwise commit the
+copies, which are noise in every diff and review. Its root `justfile` can
+instead name a recipe `build`, a name that follows `precommit` and `prerelease`
+and adds no file. Rejected: a file naming a command, which the toolkit would
+have to parse, and an executable `dist.build`, one more file at the root. The
+build runs only for a plugin with a `dist.include` and a public `build`; without
+either, the tree, the messages and the exit status are what they are without
+this section.
+
+Detection reads the justfile in the copy's own root, under any name and letter
+case `just` accepts for one, and never a parent's: the justfile is named to
+`just`, which would otherwise search upward. `build` is matched as a whole word
+of `just --summary`, so `build-docs` and a module's `x::build` do not count, and
+a `[private]` recipe, which the summary omits, does not either. A root with no
+justfile needs no `just`, and its commit is not copied. A justfile `just` cannot
+parse, two justfiles, or `just` missing from PATH is refused, never read as "no
+build", since the plugin would ship without the files it asked for.
+
+The commit's files are checked out twice through a temporary index, so neither
+the caller's index nor its worktree is read or written; attributes apply, a
+submodule is an empty directory, and there is no `.git`. The build runs in one
+copy with `just build`, no arguments. The variables git names as
+repository-local are unset for it, and `GIT_LITERAL_PATHSPECS` too: inside a
+pre-commit hook an inherited `GIT_INDEX_FILE` would send a git command in the
+build to the real repository. Its stdout goes to stderr, since this command's
+stdout is a sha. A non-zero exit refuses.
+
+Only paths listed in `dist.include`, read from the commit before the build runs,
+are taken, so a build that edits the list changes nothing. The result is the
+commit's entries with the build's changes over them. The second copy, never
+built in, shows what the build changed: a file whose bytes and execute bit equal
+their twin there keeps the commit's blob and mode, a file the build added or
+changed is stored as the bytes it wrote (`git hash-object -w --no-filters`,
+taken even when git ignores it), and one it deleted is dropped. Re-adding the
+whole copy would give neither a stable sha nor the gitlink check: attributes
+such as `eol=crlf` rewrite blobs nobody touched, and an empty submodule
+directory vanishes. A build that writes nothing therefore yields the tree of the
+commit without the recipe. A symlink, a gitlink, or anything that is not a file
+or a directory under a listed path is refused by name, whoever made it. Every
+check after it, including "matches nothing in <commit>", the manifest,
+`check-refs --tree` and the warnings, judges the result.
+
+The build has no git history and nothing git ignores, such as `.venv`, and
+`just` evaluates top-level assignments when it runs a recipe, so a justfile with
+a top-level git backtick fails in the copy, loudly. Whatever the build leaves
+under a listed path ships, by-products such as a `__pycache__` included; the
+recipe has to avoid or remove them. Two checkouts and a build cost a release and
+a resume once per tree they build.
 
 ## Validation runs before the bump and again before the first push
 

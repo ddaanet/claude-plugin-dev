@@ -29,7 +29,9 @@ dotfiles).
 - **`dist.sh`** — the dist branch's script, used by `release.sh` and
   `dogfood.sh`. It reads `dist.include` and builds, checks, validates and
   commits the tree holding only the listed paths. Not opted in, it does nothing.
-  See [The dist branch](#the-dist-branch).
+  A plugin whose root `justfile` has a public `build` recipe has it run in a
+  copy of the commit first, and `dist.sh` sources `dist-build.sh` beside it to
+  do so; see [The dist branch](#the-dist-branch).
 - **`check-refs.sh`** — refuses a Markdown link whose target is missing, and,
   with a `dist.include`, one from a shipped file to an unshipped one. Run from
   `precommit`; the dist build runs it again on the tree it builds. Its parser
