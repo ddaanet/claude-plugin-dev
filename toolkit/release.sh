@@ -35,7 +35,8 @@ set -euo pipefail
 # release-tags.sh (release history, and the version this run publishes),
 # release-resume.sh (whether there is a release to finish),
 # release-manifests.sh (the extra manifests release.manifests lists),
-# release-publish.sh (commit, tag, pushes, dist, GitHub release) and
+# release-dist.sh (the dist opt-in, pre-flight and push),
+# release-publish.sh (commit, tag, pushes, GitHub release) and
 # release-marketplace.sh (the marketplace entry). They share this shell, so the
 # `set` line at the top and the globals set here hold in all of them.
 
@@ -80,6 +81,8 @@ source "$here/release-tags.sh"
 source "$here/release-resume.sh"
 # shellcheck source=release-manifests.sh
 source "$here/release-manifests.sh"
+# shellcheck source=release-dist.sh
+source "$here/release-dist.sh"
 # shellcheck source=release-publish.sh
 source "$here/release-publish.sh"
 # shellcheck source=release-marketplace.sh

@@ -13,7 +13,7 @@ when a bullet and the tree disagree.
   `.claude-plugin/plugin.json`, commits, tags, pushes, creates the GitHub
   release, and bumps the marketplace entry. `--resume` probes what already
   landed and does only what is missing. Holds the argument parsing and the step
-  sequence; the steps live in six sibling files it sources from its own
+  sequence; the steps live in seven sibling files it sources from its own
   directory, sharing its shell, `set` line and globals:
   - `toolkit/release-preflight.sh` — the checks every run makes before any side
     effect: clean tree and its exemptions, push route, `MARKETPLACE_DIR`.
@@ -24,8 +24,10 @@ when a bullet and the tree disagree.
   - `toolkit/release-manifests.sh` — the extra manifests `release.manifests`
     lists: the check that refuses before any side effect, and the write that
     bumps them with `plugin.json`.
-  - `toolkit/release-publish.sh` — the dist opt-in and pre-flight, the version
-    commit and tag, each push, and the GitHub release.
+  - `toolkit/release-dist.sh` — the dist opt-in and pre-flight, and the push of
+    the dist branch and its tag.
+  - `toolkit/release-publish.sh` — the version commit and tag, each push but the
+    dist branch's, and the GitHub release.
   - `toolkit/release-marketplace.sh` — bumping or creating the plugin's
     marketplace entry, then committing and pushing it.
 - `toolkit/check-version.sh` — `plugin.json` against its `marketplace.json`

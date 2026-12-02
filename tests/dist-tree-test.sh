@@ -56,6 +56,7 @@ release.just
 run-bats.sh
 update.sh
 release.sh
+release-dist.sh
 release-manifests.sh
 release-marketplace.sh
 release-preflight.sh
