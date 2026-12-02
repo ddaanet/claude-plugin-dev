@@ -79,6 +79,7 @@ make_consumer() {
     printf '/dist/plugin/\n' > "$consumer/.gitignore"
     printf '# demo skill\n' > "$consumer/skills/demo/SKILL.md"
     cp "$repo_root/toolkit/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
+    cp "$repo_root/toolkit/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
     commit_all
 }
 

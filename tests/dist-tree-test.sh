@@ -48,6 +48,7 @@ manual/check-refs.md
 manual/size-check.md
 manual/frontmatter-check.md
 manual/release-manifests.md
+dist-build.sh
 dogfood.sh
 gates.just
 install.sh

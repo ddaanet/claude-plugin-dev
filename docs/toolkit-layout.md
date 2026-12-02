@@ -80,6 +80,12 @@ when a bullet and the tree disagree.
   the one reader of `size.exempt` and `refs.exempt`, and the scope rule both
   apply (`plugin-dev/` and root `plans/` as whole leading components).
   `dist.sh`'s `dist.include` reader stays its own.
+- `toolkit/dist-build.sh` — sourced by `dogfood.sh` on its `sync` path only,
+  from its own directory, executable like every shipped file that starts with
+  `#!`. Holds `list_ignored`, which lists the git-ignored paths of the repo and
+  its initialised submodules for the copy's exclude list, and reads the `$work`
+  scratch directory `dogfood.sh` sets. `pre-tool` and `session-start` never load
+  it.
 - `toolkit/dogfood.sh` — the dogfood launcher's one script, with three
   subcommands. `sync` mirrors the plugin tree, minus git-ignored paths and every
   `.git`, into `dist/plugin/`, the copy the session loads; `pre-tool` is the
