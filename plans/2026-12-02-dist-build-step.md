@@ -136,21 +136,24 @@ lands. Steps are contracts, not code. A new suite is also described in
      publishes the commit that step made.
    - In release mode, a refused build or a failed validation, with `HEAD` still
      at the release commit, puts the repository back as it was before the bump:
-     the tag deleted, the branch back on the previous commit, the manifests
-     restored, `TASK.md` and `TODO.md` as they are on disk. A first release made
-     no commit, so only its tag goes. The hint is the one `rollback_bump`
-     prints: fix, then run the same command again. With `HEAD` elsewhere nothing
-     is undone and the error says so.
+     the tag is deleted, `git reset --soft` takes the branch to the previous
+     commit, and the manifests and handoff files are restored as `rollback_bump`
+     does. A mixed reset would unstage a `memory` pointer the release commit
+     took, and the next run, which does not stage it, would release without it
+     (probed). A first release made no commit, so only its tag goes. The hint
+     says to fix what was reported and run the same command again. With `HEAD`
+     elsewhere nothing is undone and the error says so.
    - In resume mode nothing is undone, and the hint names `just resume-release`.
      A failure to read origin is not a refusal: in both modes it keeps the
      commit and the tag and names the resume, as `ls_remote_sha` does.
    - Tests, in a new `tests/release-dist-prepush-test.sh`: a validation that
      passes at `HEAD` and fails on the release commit pushes nothing and leaves
-     `HEAD`, the tags, the manifests and a dirty `TASK.md` as they were, from
-     `main`, from `dev` and on a first release; the same command then succeeds
-     once the cause is gone; a resume that fails there keeps the commit and tag;
-     a resume whose `dist` landed validates nothing. A rejected push of `dist`
-     still comes after the tag push, so the suites covering it stay as they are.
+     `HEAD`, the tags, the manifests, a dirty `TASK.md` and a staged `memory`
+     pointer as they were, from `main`, from `dev` and on a first release; the
+     same command then succeeds once the cause is gone; a resume that fails
+     there keeps the commit and tag; a resume whose `dist` landed validates
+     nothing. A rejected push of `dist` still comes after the tag push, so the
+     suites covering it stay as they are.
    - Docs: `dist-branch.md` ("Validation runs in the pre-flight", "Reproducible
      commits"), `recovery.md` (466 bytes left under the cap), `design.md`, the
      manual's `dist-branch.md`, the `release.just` header.
