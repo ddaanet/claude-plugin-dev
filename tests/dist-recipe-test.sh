@@ -5,8 +5,9 @@
 # the commit's entries with what the build added, changed or deleted over them.
 #
 # Scope: what the build adds, changes and deletes under a listed path, a result
-# with no change equal to the tree without the recipe (a CRLF blob under
-# eol=crlf included), the refusals (symlink, gitlink, failing build, unparsable
+# with no change equal to the tree without the recipe (a CRLF and an LF blob
+# under eol=crlf included), attributes read from the commit and never from the
+# caller's worktree, a run from a subdirectory or a linked worktree, the refusals (symlink, gitlink, failing build, unparsable
 # justfile, no just, nothing matched), recipes that must not run, stdout kept to
 # the sha, git's variables kept out of the build, no scratch left, and the
 # interface of dist_has_build and dist_run_build in dist-build.sh.
@@ -209,6 +210,7 @@ assert_eq "$(blob_hex "$out" skills/demo/SKILL.md)" "$(printf changed | od -An -
 echo "=== a build that writes nothing gives the tree of the commit without the recipe ==="
 mk_repo
 printf 'a\r\nb\r\n' > "$repo/skills/demo/crlf.txt"
+printf 'a\nb\n' > "$repo/skills/demo/lf.txt"
 commit_fixture
 printf '*.txt text eol=crlf\n' > "$repo/.gitattributes"
 git -C "$repo" add .gitattributes
@@ -221,8 +223,34 @@ git -C "$repo" add justfile
 commit_staged
 run_dist tree "$src"
 assert_eq "$rc" "0" "no-op: exit code"
-assert_eq "$out" "$plain_tree" "no-op: same tree sha, the eol=crlf blob untouched"
+assert_eq "$out" "$plain_tree" "no-op: same tree sha, the CRLF and LF blobs under eol=crlf untouched"
 assert_eq "$err" "" "no-op: nothing on stderr"
+
+echo "=== attributes come from the commit, at any depth, from any directory ==="
+mk_repo
+mkdir -p "$repo/shared/sub"
+printf 'a\n' > "$repo/shared/a.txt"
+printf 'b\n' > "$repo/shared/sub/b.txt"
+git -C "$repo" config core.safecrlf false
+printf '*.txt text eol=crlf\n' > "$repo/shared/sub/.gitattributes"
+set_build 'cp shared/a.txt shared/sub/b.txt skills/demo/'
+commit_fixture
+run_dist tree "$src"
+clean_tree="$out"
+assert_eq "$(blob_hex "$out" skills/demo/a.txt)" "610a" "attributes: none on a.txt"
+assert_eq "$(blob_hex "$out" skills/demo/b.txt)" "620d0a" "attributes: the commit's nested file applies"
+top="$repo"
+git -C "$top" worktree add -q --detach "$sandbox/linked" "$src"
+for repo in "$top/skills" "$sandbox/linked"; do
+    run_dist tree "$src"
+    assert_eq "$out" "$clean_tree" "attributes: same sha from ${repo#"$sandbox"/}"
+done
+repo="$top"
+printf '*.txt text eol=crlf\n' > "$repo/.gitattributes"
+printf '*.txt -text\n' > "$repo/shared/sub/.gitattributes"
+run_dist tree "$src"
+assert_eq "$out" "$clean_tree" "attributes: uncommitted ones do not change the sha"
+assert_eq "$(blob_hex "$out" skills/demo/a.txt)" "610a" "attributes: an uncommitted one does not change the bytes"
 
 echo "=== a generated symlink and a committed gitlink are refused ==="
 mk_repo

@@ -98,19 +98,22 @@ Detection reads the justfile in the copy's own root, under any name and letter
 case `just` accepts for one, and never a parent's: the justfile is named to
 `just`, which would otherwise search upward. `build` is matched as a whole word
 of `just --summary`, so `build-docs` and a module's `x::build` do not count, and
-a `[private]` recipe, which the summary omits, does not either. A root with no
-justfile needs no `just`, and its commit is not copied. A justfile `just` cannot
-parse, two justfiles, or `just` missing from PATH is refused, never read as "no
-build", since the plugin would ship without the files it asked for.
+a `[private]` recipe or an alias named `build`, which the summary omits, does
+not either. A root with no justfile needs no `just`, and its commit is not
+copied. A justfile `just` cannot parse, two justfiles, or `just` missing from
+PATH is refused, never read as "no build", since the plugin would ship without
+the files it asked for.
 
 The commit's files are checked out twice through a temporary index, so neither
-the caller's index nor its worktree is read or written; attributes apply, a
-submodule is an empty directory, and there is no `.git`. The build runs in one
-copy with `just build`, no arguments. The variables git names as
-repository-local are unset for it, and `GIT_LITERAL_PATHSPECS` too: inside a
-pre-commit hook an inherited `GIT_INDEX_FILE` would send a git command in the
-build to the real repository. Its stdout goes to stderr, since this command's
-stdout is a sha. A non-zero exit refuses.
+the caller's index nor its worktree is read or written. Each copy is the work
+tree of its own checkout, because git reads `.gitattributes` from the work tree
+before the index: the commit's attributes apply, never the caller's. A submodule
+is an empty directory, and there is no `.git`. The build runs in one copy with
+`just build`, no arguments. The variables git names as repository-local are
+unset for it, and `GIT_LITERAL_PATHSPECS` too: inside a pre-commit hook an
+inherited `GIT_INDEX_FILE` would send a git command in the build to the real
+repository. Its stdout goes to stderr, since this command's stdout is a sha. A
+non-zero exit refuses.
 
 Only paths listed in `dist.include`, read from the commit before the build runs,
 are taken, so a build that edits the list changes nothing. The result is the
