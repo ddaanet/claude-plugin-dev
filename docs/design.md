@@ -171,9 +171,10 @@ present tense.
 - A plugin opts in with a `dist.include` allowlist at its root.
 - An allowlist, not a denylist; paths are literal.
 - The tree is built with plumbing from the release commit.
-- Validation runs in the pre-flight, before the bump commit.
-- The dist commit is reproducible, the branch is pushed without force, and
-  `dist-vX.Y.Z` is a lightweight tag that is never moved.
+- Validation runs in the pre-flight on `HEAD`, and again on the release commit
+  before anything is pushed; a failure there undoes the release commit and tag.
+- The dist commit names its source in its subject, the branch is pushed without
+  force, and `dist-vX.Y.Z` is a lightweight tag that is never moved.
 - A missing `dist.sh` beside a plugin with `dist.include` is a refusal.
 - User documentation ships in `manual/`; design stays in `docs/` and never
   ships.

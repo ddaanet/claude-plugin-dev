@@ -3,7 +3,8 @@
 #
 # Sourced by release.sh, never run on its own. The dist branch's half of a
 # release: the opt-in probe and the pre-flight that validates the dist tree
-# before any commit or tag, and the push of the dist branch and its tag.
+# before any commit or tag, the build step that makes the dist commit before
+# anything is pushed, and the push of the dist branch and its tag.
 #
 # It runs in release.sh's shell, so release.sh's `set -euo pipefail` and its
 # die/note helpers apply here, and these functions read and set the run's
@@ -15,7 +16,7 @@ dist_preflight() {
     # refusal here leaves no commit and no tag. It runs as its own step because
     # release_preflight returns early on a first release. The tree is checked as
     # it stands at HEAD: the release commit changes .version and takes the root
-    # TASK.md and TODO.md as they are on disk, so the tree push_dist ships
+    # TASK.md and TODO.md as they are on disk, so the tree prepare_dist builds
     # differs from this one in that string, and in those two files only where
     # dist.include lists them.
     dist_opted_in HEAD
@@ -52,45 +53,96 @@ dist_opted_in() {
     esac
 }
 
-push_dist() {
-    # Publishes the dist branch and its dist-v$V tag. It runs after push_tag and
-    # before create_github_release, so the marketplace never names a ref that is
-    # not on origin. The branch and the tag are separate pushes, and the tag push
-    # names dist-v$V: the release-dist suite's kill points match on both.
-    local tip dist_sha="" landed=0 dist_tag dist_tree parent remote_dist local_dist
-    dist_tag="dist-v$V"
+prepare_dist() {
+    # Both modes, after push_target and before move_main, so nothing is public
+    # yet. Sets dist_commit and dist_landed for push_dist. Origin's dist tip
+    # whose subject names this release commit is this release's dist, taken as
+    # it stands with no build and no validation. Otherwise the release commit's
+    # dist tree is built, validated and committed on that tip. A refusal goes
+    # through dist_refused. A failed read of origin is not one: ls_remote_sha
+    # keeps the commit and the tag and names the resume.
+    local tip dist_tree
+    dist_commit=""
+    dist_landed=0
     tip=$(ls_remote_sha . refs/heads/dist)
     if [ -n "$tip" ]; then
         git cat-file -e "$tip" 2>/dev/null \
             || git fetch -q origin dist \
-            || die "could not fetch origin's dist branch to check it — nothing was pushed to dist"
+            || die "could not fetch origin's dist branch to check it — nothing was pushed"
         # The message is the record of which release commit the branch was built
         # from, so a match means this release's dist already landed.
         if [ "$(git log -1 --format=%s "$tip")" = "dist v$V from $release_commit" ]; then
-            landed=1
-            dist_sha="$tip"
+            dist_landed=1
+            dist_commit="$tip"
+            return
         fi
     fi
-    if [ "$landed" = 0 ]; then
-        dist_tree=$(bash "$here/dist.sh" tree "$release_commit") \
-            || die "the dist tree for $tag was refused (see dist: lines above) — nothing was pushed to dist"
-        # The pre-flight validated HEAD before the bump. A resume has no such
-        # check on this tree, so it validates the tree it is about to publish.
-        if [ "$mode" = resume ]; then
-            bash "$here/dist.sh" validate "$dist_tree" \
-                || die "the dist tree for $tag failed claude plugin validate --strict — nothing was pushed to dist"
-        fi
-        # The commit is reproducible: dates come from $release_commit and the parent is the
-        # branch tip, so the same inputs rebuild the same sha on a resume.
-        if [ -n "$tip" ]; then
-            parent="$tip"
-            dist_sha=$(bash "$here/dist.sh" commit "$release_commit" "$dist_tree" "$V" "$parent") \
-                || die "dist.sh could not build the dist commit for $tag — nothing was pushed to dist"
-        else
-            dist_sha=$(bash "$here/dist.sh" commit "$release_commit" "$dist_tree" "$V") \
-                || die "dist.sh could not build the dist commit for $tag — nothing was pushed to dist"
-        fi
+    dist_tree=$(bash "$here/dist.sh" tree "$release_commit") \
+        || dist_refused "the dist tree for $tag was refused (see dist: lines above)"
+    bash "$here/dist.sh" validate "$dist_tree" \
+        || dist_refused "the dist tree for $tag failed claude plugin validate --strict (see output above)"
+    # Dates come from $release_commit and the parent is the branch tip.
+    if [ -n "$tip" ]; then
+        dist_commit=$(bash "$here/dist.sh" commit "$release_commit" "$dist_tree" "$V" "$tip") \
+            || dist_refused "dist.sh could not build the dist commit for $tag"
+    else
+        dist_commit=$(bash "$here/dist.sh" commit "$release_commit" "$dist_tree" "$V") \
+            || dist_refused "dist.sh could not build the dist commit for $tag"
     fi
+}
+
+dist_refused() {
+    # $1 = what was refused. Release mode with HEAD still at the release commit
+    # puts the repository back as it was before the bump: the tag goes, a soft
+    # reset takes the branch to the previous commit (a mixed one would unstage
+    # a memory pointer the release commit took, and the next run, which does
+    # not stage it, would release without it), the manifests are restored as
+    # rollback_bump restores them, and TASK.md and TODO.md leave the index, both
+    # named always: the reset exits 0 when neither exists. A first release made
+    # no commit, so only its tag goes. Resume mode, or HEAD elsewhere, undoes
+    # nothing: commits may sit on the release. A step of the undo that fails
+    # says what was and was not undone.
+    local why="$1"
+    if [ "$mode" = resume ]; then
+        printf 'hint: nothing was undone and nothing is public. Fix what was reported above,\n' >&2
+        # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
+        printf '      then run `just resume-release`.\n' >&2
+        die "$why — nothing was pushed"
+    fi
+    if [ "$(git rev-parse HEAD)" != "$release_commit" ]; then
+        printf 'hint: HEAD is no longer the release commit, so nothing was undone; the commit and\n' >&2
+        printf '      tag %s are local. Fix what was reported above, then resume.\n' "$tag" >&2
+        die "$why — nothing was undone, nothing was pushed"
+    fi
+    git tag -d "$tag" >/dev/null \
+        || undo_failed "$why" "nothing" "the tag, the release commit, the manifests, TASK.md and TODO.md"
+    if [ "$first_release" = 0 ]; then
+        git reset -q --soft HEAD~1 \
+            || undo_failed "$why" "the tag" "the release commit, the manifests, TASK.md and TODO.md"
+        restore_manifests \
+            || undo_failed "$why" "the tag and the release commit" "the manifests, TASK.md and TODO.md"
+        git --literal-pathspecs reset -q HEAD -- TASK.md TODO.md \
+            || undo_failed "$why" "the tag, the release commit and the manifests" "TASK.md and TODO.md in the index"
+    fi
+    printf 'hint: the release commit and tag %s were undone and nothing was pushed.\n' "$tag" >&2
+    printf '      Fix what was reported above, then run the same command again.\n' >&2
+    die "$why"
+}
+
+undo_failed() {
+    # $1 = what was refused, $2 = what the undo did, $3 = what it left.
+    printf 'hint: the undo stopped. Undone: %s. Not undone: %s.\n' "$2" "$3" >&2
+    die "$1, and the repository could not be put back"
+}
+
+push_dist() {
+    # Publishes the commit prepare_dist made, builds nothing, as the dist branch
+    # and its dist-v$V tag. It runs after push_tag and
+    # before create_github_release, so the marketplace never names a ref that is
+    # not on origin. The branch and the tag are separate pushes, and the tag push
+    # names dist-v$V: the release-dist suite's kill points match on both.
+    local dist_sha="$dist_commit" dist_tag remote_dist local_dist
+    dist_tag="dist-v$V"
 
     # Probed before anything is pushed: a dist-v$V at a sha this run would not
     # publish is refused, and never moved. Local first, then origin.
@@ -103,7 +155,7 @@ push_dist() {
         die "$dist_tag on origin points at $remote_dist, not $dist_sha — refusing to move a published tag"
     fi
 
-    if [ "$landed" = 1 ]; then
+    if [ "$dist_landed" = 1 ]; then
         note "dist: already pushed"
     else
         git push origin "$dist_sha:refs/heads/dist" || {

@@ -76,11 +76,17 @@ rollback_bump() {
     # the same command runs again.
     local prev="$1" why="$2"
     shift 2
-    git --literal-pathspecs checkout HEAD -- "$manifest" ${extra_manifests[@]+"${extra_manifests[@]}"}
+    restore_manifests
     [ "$#" -eq 0 ] || git reset -q HEAD -- "$@"
     printf 'hint: the manifest was rolled back to %s and nothing was tagged.\n' "$prev" >&2
     printf '      fix what was reported above, then run the same command again.\n' >&2
     die "$why"
+}
+
+restore_manifests() {
+    # Puts the main manifest and the extra ones back to HEAD, in the index and
+    # on disk. Shared by rollback_bump and the dist step's undo.
+    git --literal-pathspecs checkout HEAD -- "$manifest" ${extra_manifests[@]+"${extra_manifests[@]}"}
 }
 
 ls_remote_sha() {
@@ -154,7 +160,7 @@ published_tags_check() {
     # pushed, and comes before push_target's merge hint: another clone's release
     # is not this one to merge. A tag origin holds at the local sha is a
     # resume's, and passes; one absent locally is left to push_dist, which
-    # builds it.
+    # creates it.
     local tags=("$tag") t local_sha remote_sha
     if [ "$dist_on" = 1 ]; then
         tags+=("dist-v$V")

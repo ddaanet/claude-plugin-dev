@@ -24,8 +24,8 @@ when a bullet and the tree disagree.
   - `toolkit/release-manifests.sh` — the extra manifests `release.manifests`
     lists: the check that refuses before any side effect, and the write that
     bumps them with `plugin.json`.
-  - `toolkit/release-dist.sh` — the dist opt-in and pre-flight, and the push of
-    the dist branch and its tag.
+  - `toolkit/release-dist.sh` — the dist opt-in and pre-flight, the build step
+    that makes the dist commit, and the push of the dist branch and its tag.
   - `toolkit/release-publish.sh` — the version commit and tag, each push but the
     dist branch's, and the GitHub release.
   - `toolkit/release-marketplace.sh` — bumping or creating the plugin's

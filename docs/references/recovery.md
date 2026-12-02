@@ -78,13 +78,13 @@ returns; only steps that act set `acted`.
 `push_dist` sits between the tag push and the GitHub release, so the marketplace
 never names a `ref` that is not on origin. It probes `dist` and `dist-v$V` on
 origin before it acts, and tells a landed branch by the tip's subject,
-`dist v$V from <the tag's commit>`; the commit is rebuilt reproducibly, so a
-resume compares instead of guessing ([dist-branch.md](dist-branch.md)). The tag
-probe, local and origin, runs before the branch push, so a `dist-v$V` at another
-sha leaves nothing pushed. A rejected branch push dies naming
-`just resume-release` and is never forced. Resume reads the opt-in from the
-tag's commit, not the worktree, and validates the tree again before the first
-push of `dist`.
+`dist v$V from <the tag's commit>`, so a resume needs no rebuild to know
+([dist-branch.md](dist-branch.md)). The tag probe, local and origin, runs before
+the branch push, so a `dist-v$V` at another sha leaves nothing pushed. A
+rejected branch push dies naming `just resume-release` and is never forced.
+Resume reads the opt-in from the tag's commit, not the worktree, and
+`prepare_dist` builds and validates a `dist` not yet landed before `main` moves;
+a failure there undoes nothing.
 
 Resume takes its version from `plugin.json` and requires the matching local tag
 to already exist. It completes a release; it never starts one. Tagging `HEAD` on

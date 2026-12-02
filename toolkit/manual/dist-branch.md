@@ -38,10 +38,13 @@ To opt in:
    commit, and the marketplace entry gets `ref: dist`.
 4. Point the plugin directory submission at the `dist` branch.
 
-Opting in needs `claude` on PATH, because the release validates the tree with
-`claude plugin validate --strict` before it commits or tags anything.
-`just dogfood` then copies only the listed paths into `dist/plugin/`, so the
-session loads what the branch will hold.
+Opting in needs `claude` on PATH, because the release validates with
+`claude plugin validate --strict`, on the tree at `HEAD` before it commits or
+tags anything, and again on the release commit's tree before it pushes anything.
+A refusal at the second point undoes the release commit and tag, so the same
+command runs again once the cause is fixed. `just dogfood` then copies only the
+listed paths into `dist/plugin/`, so the session loads what the branch will
+hold.
 
 What each check does:
 
@@ -65,6 +68,7 @@ What each check does:
   `license` in `plugin.json`.
 
 A release that stopped partway is finished with `just resume-release`, which
-rebuilds the same dist commit and pushes only what is missing. A `dist-vX.Y.Z`
-tag that already points elsewhere, locally or on origin, is refused and never
-moved, and nothing is pushed.
+takes a `dist` already on origin as it stands, builds one that is missing and
+pushes only what is missing; a resume that fails validation undoes nothing. A
+`dist-vX.Y.Z` tag that already points elsewhere, locally or on origin, is
+refused and never moved, and nothing is pushed.

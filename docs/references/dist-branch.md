@@ -1,8 +1,8 @@
 # The dist branch
 
 Why a plugin can publish a branch holding only its shipped paths, why the paths
-are an allowlist, why the tree is built with plumbing, and why the commit is
-reproducible. The marketplace entry that follows the branch is in
+are an allowlist, why the tree is built with plumbing, and why the commit names
+its source. The marketplace entry that follows the branch is in
 [release-flow.md](release-flow.md); the resumable tail that pushes it is in
 [recovery.md](recovery.md); the dogfood copy that mirrors the same set is in
 [dogfood-sync.md](dogfood-sync.md). The conclusions these arguments support are
@@ -81,34 +81,53 @@ root and no `license` in `plugin.json`. They warn and never refuse, because they
 are the toolkit's reading of what draws review rather than the directory's
 published rule. They are computed on the result tree only.
 
-## Validation runs in the pre-flight
+## Validation runs before the bump and again before the first push
 
-`claude plugin validate --strict` runs on the tree extracted with `git archive`,
-in the release pre-flight, before the bump commit. A failure leaves no commit
-and no tag. The bump commit changes `.version` in `plugin.json` and takes the
-root `TASK.md` and `TODO.md` as they are on disk, so the validated tree and the
-shipped one differ in that string, and in those two files only where
-`dist.include` lists them.
+`claude plugin validate --strict` runs on the tree extracted with `git archive`
+twice. The release pre-flight validates `HEAD` before the bump, so a failure
+there leaves no commit and no tag. The release commit changes `.version` in
+`plugin.json` and takes the root `TASK.md` and `TODO.md` as they are on disk, so
+the shipped tree differs from the one validated in that string, and in those two
+files only where `dist.include` lists them. So `prepare_dist` builds and
+validates the release commit's own tree on every release and every resume, after
+the tag is cut and before `main` is moved or anything is pushed, and `push_dist`
+publishes that result without building again. Validating inside `push_dist`,
+after `main` and the tag are public, would leave a failure that neither a resume
+nor another release can clear.
+
+A refused tree, a failed validation or a dist commit that cannot be made, in
+release mode with `HEAD` still at the release commit, puts the repository back
+as it was before the bump, so the same command runs again, gate included: the
+tag is deleted, `git reset --soft` takes the branch to the previous commit, the
+manifests are restored as `rollback_bump` restores them, and `TASK.md` and
+`TODO.md` leave the index. The reset is soft because a mixed one would unstage a
+`memory` pointer the release commit took, and the next run, which does not stage
+it, would release without it. A first release made no commit, so only its tag
+goes. A fix commit under a moved tag is rejected: it ships without the release
+gate. With `HEAD` elsewhere nothing is undone and the error says so. A resume
+undoes nothing, since commits may sit on the release and `main` or the tag may
+be public; its hint names `just resume-release`. A failed read of origin is no
+refusal: it keeps the commit and the tag and names the resume.
 
 The dist pre-flight is its own step after `release_preflight`, because
 `release_preflight` returns early on a first release, and the first release is
 the one that creates `dist`. Opt-in without `claude` on PATH is refused there,
 before anything is done, rather than released unvalidated.
 
-`--resume` validates again, on the tree it is about to publish, before the first
-push of `dist`: a resume has no pre-flight of its own to lean on.
+A resume never rebuilds a `dist` already on origin: the tip whose subject names
+the release commit is taken as it stands, with no build and no validation.
 
 `validate` is no evidence that a marketplace field is honoured: it passed an
 entry carrying a misspelled `reff`. The release test pins `ref`, and the
 marketplace reference is the evidence that the directory follows it.
 
-## Reproducible commits
+## The dist commit names its source
 
 The dist commit's message is `dist v<version> from <full source sha>`. Author
 and committer name, email and date are copied from the source commit, and the
-parent is origin's `dist` tip, none for the first release. The same inputs give
-the same sha, so a resume rebuilds the commit and compares instead of guessing
-what an interrupted run pushed.
+parent is origin's `dist` tip, none for the first release. A resume does not
+rebuild the commit and compare: the subject alone tells it what an interrupted
+run pushed.
 
 "Already landed" is detected from the tip's subject: a tip reading
 `dist v$V from <the tag's commit>` is this release's, taken as it stands. A tip
