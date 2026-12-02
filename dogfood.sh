@@ -63,12 +63,13 @@ usage() {
 # reads that copy instead of the root. The ignored-path excludes belong to the
 # first copy only, so a generated file git ignores is synced. The list is
 # still read from the root, never from the copy, and dist.sh checks each
-# listed path in the copy. Every refusal, a failed build included, comes before
+# listed path in the copy. That sync compares by content (--checksum), since a
+# build can give new content the old size and mtime. Every refusal, a failed build included, comes before
 # dist/plugin/ is made or touched, and the EXIT trap removes $work whatever the
 # status. The root's justfile is read only with a dist.include, so a plugin
 # without one syncs as before.
 sync_copy() {
-    local root dist status=0 allowlisted=0 lib src where=()
+    local root dist status=0 allowlisted=0 lib src where=() compare=()
     root="$(root_dir && printf x)"
     root="${root%x}"
     require_manifest "$root"
@@ -90,6 +91,7 @@ sync_copy() {
     if [[ -f "$dist" && -f "$root/dist.include" ]] && dist_has_build "$root"; then
         src="$work/copy"
         where=("$src")
+        compare=(--checksum)
         dist_copy_worktree "$root" "$src"
         dist_run_build "$src"
         : >"$work/excludes"
@@ -118,7 +120,7 @@ sync_copy() {
     fi
     mkdir -p "$root/dist/plugin"
     if [[ "$allowlisted" == 1 ]]; then
-        rsync -a --delete --delete-excluded --from0 --filter=". $work/filters" \
+        rsync -a ${compare[@]+"${compare[@]}"} --delete --delete-excluded --from0 --filter=". $work/filters" \
             "$src/" "$root/dist/plugin/"
     else
         rsync -a --delete --delete-excluded --from0 --exclude-from=- \

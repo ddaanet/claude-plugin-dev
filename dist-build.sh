@@ -57,17 +57,20 @@ list_ignored() {
 # variables git names as repository-local are unset for the listings only, in a
 # subshell, so an inherited GIT_INDEX_FILE neither fails the listing of a
 # submodule nor reads another repository's index, and the caller's shell keeps
-# them. The caller runs with errexit and calls this as a plain statement: a
-# refused or failed listing ends it, and the subshell must not sit in a `||` or
-# an `if`, where errexit is off for the whole of list_ignored.
+# them. A refused or failed listing exits the calling shell before the copy. The
+# caller runs with errexit and calls this as a plain statement, never in a `||`
+# or an `if`, where errexit is off for the whole of list_ignored. The subshell's
+# status is tested by hand: bash 3.2 does not apply errexit to a subshell.
 dist_copy_worktree() {
-    local excludes
+    local excludes rc
     excludes="$(mktemp "$work/copy-excludes.XXXXXX")"
     (
         # shellcheck disable=SC2046  # word-splitting is the point: a var-name list
         unset $(git rev-parse --local-env-vars)
         list_ignored "$1" ""
     ) >"$excludes"
+    rc=$?
+    [ "$rc" -eq 0 ] || exit "$rc"
     printf '%s\0' '.git' '/dist/plugin/' >>"$excludes"
     rsync -a --from0 --exclude-from=- "$1/" "$2/" <"$excludes"
 }
