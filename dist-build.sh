@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# shellcheck shell=bash  # sourced, never run: dogfood.sh and dist.sh source it
-# shellcheck disable=SC2154  # $work is set by the sourcing dogfood.sh
+# shellcheck shell=bash  # sourced, never run: dogfood.sh, dist.sh and check-refs.sh source it
+# shellcheck disable=SC2154  # $work is set by the sourcing script
 # Sourced, from this script's own directory and into the caller's shell, never
 # run on its own. Holds list_ignored, which dogfood.sh calls on its sync path
-# and which reads $work, the scratch directory dogfood.sh sets before it calls
+# and which reads $work, the scratch directory the caller sets before it calls
 # it, dist_copy_worktree, which makes the copy a build runs in from a working
 # tree, and the build's two functions, dist_has_build and dist_run_build. The
 # callers set $dist_prefix, the name their messages open with. Executable like
