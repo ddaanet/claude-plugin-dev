@@ -107,13 +107,14 @@ the files it asked for.
 The commit's files are checked out twice through a temporary index, so neither
 the caller's index nor its worktree is read or written. Each copy is the work
 tree of its own checkout, because git reads `.gitattributes` from the work tree
-before the index: the commit's attributes apply, never the caller's. A submodule
-is an empty directory, and there is no `.git`. The build runs in one copy with
-`just build`, no arguments. The variables git names as repository-local are
-unset for it, and `GIT_LITERAL_PATHSPECS` too: inside a pre-commit hook an
-inherited `GIT_INDEX_FILE` would send a git command in the build to the real
-repository. Its stdout goes to stderr, since this command's stdout is a sha. A
-non-zero exit refuses.
+before the index: the commit's `.gitattributes` apply, never the worktree's.
+Git's own configuration, `.git/info/attributes` and `core.autocrlf` included,
+still applies. A submodule is an empty directory, and there is no `.git`. The
+build runs in one copy with `just build`, no arguments. The variables git names
+as repository-local are unset for it, and `GIT_LITERAL_PATHSPECS` too: inside a
+pre-commit hook an inherited `GIT_INDEX_FILE` would send a git command in the
+build to the real repository. Its stdout goes to stderr, since this command's
+stdout is a sha. A non-zero exit refuses.
 
 Only paths listed in `dist.include`, read from the commit before the build runs,
 are taken, so a build that edits the list changes nothing. The result is the
