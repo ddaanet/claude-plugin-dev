@@ -1,7 +1,5 @@
 ## Remaining
 
-- Task 5 of the plan, the build in `check-refs.sh`, with the copy function of
-  task 4.
 - Task 6 of the plan, the migration note marked breaking. It also says that a
   plugin with a `dist.include` and a justfile that does not parse is now
   refused.

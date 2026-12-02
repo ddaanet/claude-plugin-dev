@@ -40,6 +40,12 @@
 #                          An untracked target passes here; the dist build,
 #                          reading the commit, refuses it until committed.
 #
+# With a dist.include, no --shipped and a public `build` recipe in the root
+# justfile, the working tree is first copied to a scratch directory (what
+# dogfood.sh copies) and built there; a file the build generates under a listed
+# path is read and is an existing target, any other generated file is neither.
+# The scratch directory goes on every exit.
+#
 # Every offending reference is one line on stderr, `docs/a.md:12: target —
 # reason`, and the exit is 1. A pass prints one line naming the checks that ran
 # and their counts.
@@ -77,6 +83,9 @@ main() {
     bad=0
     tmp="$(mktemp -d "${TMPDIR:-/tmp}/check-refs.XXXXXX")"
     trap 'rm -rf "$tmp"' EXIT
+    # shellcheck disable=SC2034  # read by dist-build.sh's functions
+    dist_prefix=check-refs
+    work="$tmp"
     if [ "$mode" = tree ]; then
         check_tree "$tree"
     else
@@ -86,7 +95,7 @@ main() {
 
 check_disk() {
     local root f idx=0 rc=0 files=0 refs=0 skipped=0 sfiles=0 srefs=0
-    local in_shipped is_exempt n raw res st
+    local in_shipped is_exempt n raw res st copy=""
     root="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git work tree"
     cd "$root"
     load_exempt
@@ -95,7 +104,15 @@ check_disk() {
             [ -e "$f" ] || die "--shipped names '$f', which does not exist under $root"
         done
     elif [ -f dist.include ]; then
-        bash "$here/dist.sh" paths "$root" > "$tmp/shipped" || rc=$?
+        # A build runs in a copy before the list is read: a listed path may be
+        # one only the build creates. Asked in the root, before any copy.
+        copy=""
+        if dist_has_build "$root"; then
+            copy="$tmp/copy"
+            dist_copy_worktree "$root" "$copy"
+            dist_run_build "$copy"
+        fi
+        bash "$here/dist.sh" paths "$root" ${copy:+"$copy"} > "$tmp/shipped" || rc=$?
         [ "$rc" -eq 0 ] || exit 1   # dist.sh has said why, on stderr
         while IFS= read -r -d '' f; do
             shipped+=("$f")
@@ -114,37 +131,11 @@ check_disk() {
     : > "$tmp/dirs"
     : > "$tmp/refs"
     names=()
-    while IFS= read -r -d '' f; do
-        if [ -d "$f" ] && [ ! -L "$f" ]; then
-            printf '%s\n' "${f%/}" >> "$tmp/dirs"
-            continue
-        elif [ -e "$f" ] || [ -L "$f" ]; then
-            printf '%s\n' "$f" >> "$tmp/members"
-        fi
-        in_scope_skip "$f" && continue
-        case "$f" in
-            *.md|*.markdown) ;;
-            *) continue ;;
-        esac
-        # Not a regular file: a tracked file deleted from disk.
-        [ -f "$f" ] || continue
-        in_shipped=0
-        if [ "$have_shipped" -eq 1 ] && is_shipped "$f"; then in_shipped=1; fi
-        is_exempt=0
-        if under_any "$f" ${exempt[@]+"${exempt[@]}"}; then is_exempt=1; fi
-        if [ "$is_exempt" -eq 1 ]; then
-            skipped=$((skipped + 1))
-        else
-            files=$((files + 1))
-        fi
-        [ "$in_shipped" -eq 0 ] || sfiles=$((sfiles + 1))
-        [ "$is_exempt" -eq 0 ] || [ "$in_shipped" -eq 1 ] || continue
-        names+=("$f")
-        # shellcheck disable=SC2094  # reads $f, appends to $tmp/refs
-        extract "$(dir_of "$f")" < "$f" \
-            | sed "s/^/$idx	$in_shipped	$is_exempt	/" >> "$tmp/refs"
-        idx=$((idx + 1))
-    done < "$tmp/files"
+    scan_listing "$tmp/files" ""
+    if [ -n "$copy" ]; then
+        list_generated "$copy"
+        scan_listing "$tmp/generated" "$copy/"
+    fi
 
     classify "$tmp/members" "$tmp/dirs" "$tmp/refs" > "$tmp/classified"
     while IFS=$'\t' read -r idx in_shipped is_exempt n raw res st; do
@@ -177,6 +168,63 @@ check_disk() {
     fi
     printf 'check-refs: resolves: %s references in %s files, %s exempt files skipped; shipped stays shipped: %s\n' \
         "$refs" "$files" "$skipped" "$shipped_line"
+}
+
+# scan_listing <list> <base>: reads the NUL-delimited paths of <list>, each
+# found at <base><path> on disk and named by <path> alone, so a generated file
+# is reported by its path in the plugin, never in the scratch copy. Appends to
+# the files check_disk classifies from and counts, which it shares with it.
+scan_listing() {
+    local list="$1" base="$2" f
+    while IFS= read -r -d '' f; do
+        if [ -d "$base$f" ] && [ ! -L "$base$f" ]; then
+            printf '%s\n' "${f%/}" >> "$tmp/dirs"
+            continue
+        elif [ -e "$base$f" ] || [ -L "$base$f" ]; then
+            printf '%s\n' "$f" >> "$tmp/members"
+        fi
+        in_scope_skip "$f" && continue
+        case "$f" in
+            *.md|*.markdown) ;;
+            *) continue ;;
+        esac
+        # Not a regular file: a tracked file deleted from disk.
+        [ -f "$base$f" ] || continue
+        in_shipped=0
+        if [ "$have_shipped" -eq 1 ] && is_shipped "$f"; then in_shipped=1; fi
+        is_exempt=0
+        if under_any "$f" ${exempt[@]+"${exempt[@]}"}; then is_exempt=1; fi
+        if [ "$is_exempt" -eq 1 ]; then
+            skipped=$((skipped + 1))
+        else
+            files=$((files + 1))
+        fi
+        [ "$in_shipped" -eq 0 ] || sfiles=$((sfiles + 1))
+        [ "$is_exempt" -eq 0 ] || [ "$in_shipped" -eq 1 ] || continue
+        names+=("$f")
+        # shellcheck disable=SC2094  # reads $f, appends to $tmp/refs
+        extract "$(dir_of "$f")" < "$base$f" \
+            | sed "s/^/$idx	$in_shipped	$is_exempt	/" >> "$tmp/refs"
+        idx=$((idx + 1))
+    done < "$list"
+
+}
+
+# list_generated <copy>: writes to $tmp/generated, NUL-delimited, the files of
+# the built copy under a listed path that git does not list: the generated
+# ones. A listed path is read from the copy, so a file outside every listed path
+# is never seen, and a file already in the listing is read from disk as before.
+# The listing is compared one path to a line, so a path holding a newline is
+# not told apart; none is a Markdown file a reference could name.
+list_generated() {
+    local p
+    tr '\0' '\n' < "$tmp/files" > "$tmp/listed.lines"
+    : > "$tmp/found"
+    for p in "${shipped[@]}"; do
+        (cd "$1" && find "$p" \( -type f -o -type l \) -print0) >> "$tmp/found"
+    done
+    tr '\0' '\n' < "$tmp/found" | sed 's|^\./||' \
+        | grep -vxFf "$tmp/listed.lines" | tr '\n' '\0' > "$tmp/generated" || [ $? -eq 1 ]
 }
 
 # check_tree <tree>: the shipped check over a built tree, where every file is
@@ -274,6 +322,8 @@ die() {
 
 # shellcheck source=check-refs-parse.sh
 source "$(dirname "${BASH_SOURCE[0]}")/check-refs-parse.sh"
+# shellcheck source=dist-build.sh
+source "$(dirname "${BASH_SOURCE[0]}")/dist-build.sh"
 # shellcheck source=exempt-list.sh
 source "$(dirname "${BASH_SOURCE[0]}")/exempt-list.sh"
 

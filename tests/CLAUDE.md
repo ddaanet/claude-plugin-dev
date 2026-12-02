@@ -48,10 +48,14 @@ must not run, git's variables kept from the build, no scratch left, and
 `dist_has_build` and `dist_run_build` through an `if`),
 `check-refs-{syntax,scan,shipped}-test.sh` (`check-refs.sh`: what a reference
 is, which files are read and exempt, `plans/` always skipped, and the shipped
-check), `check-size-{scope,exempt,report}-test.sh` (`check-size.sh`: which files
-are counted (including `linguist-generated` files), the `size.exempt` refusals,
-and the report, caps and counts), `check-modes-test.sh` (`check-modes.sh`, run
-from a copy in a fixture `plugin-dev/`: a `#!` file at 644 is refused with
+check), `check-refs-build-test.sh` (`check-refs.sh` with a `build` recipe: a
+listed path only the build creates, generated targets and files read, a failing
+build, no build for `--shipped` or a private recipe, no scratch left, and a real
+pre-commit hook in a repo with a submodule, under `git commit` and `-a`),
+`check-size-{scope,exempt,report}-test.sh` (`check-size.sh`: which files are
+counted (including `linguist-generated` files), the `size.exempt` refusals, and
+the report, caps and counts), `check-modes-test.sh` (`check-modes.sh`, run from
+a copy in a fixture `plugin-dev/`: a `#!` file at 644 is refused with
 `mode-lost`, the hint's chmod clears it, which files are read, and the sign-off
 count), `check-frontmatter-{block,fields,scope,interpreter}-test.sh`
 (`check-frontmatter.sh`, against fixture plugin repos and the venv's real

@@ -51,12 +51,13 @@ when a bullet and the tree disagree.
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root
   `plans/` is never read), and, given a `dist.include` or `--shipped`, one from
   a shipped file to an unshipped one. Reads every Markdown file on disk git does
-  not ignore, skipping `plugin-dev/`, root `plans/` and submodules. This repo's
-  `precommit` runs it with `--shipped toolkit`; consumers wire
-  `precommit: check-refs`. Executable on disk, which `tests/dist-tree-test.sh`
-  pins. Its two awk programs, the Markdown reader and the existence test over
-  the git listing, live in `toolkit/check-refs-parse.sh`, which it sources from
-  its own directory.
+  not ignore, skipping `plugin-dev/`, root `plans/` and submodules, plus the
+  files a `build` recipe generates under a `dist.include` path, built in a copy
+  through `dist-build.sh`, which it sources. This repo's `precommit` runs it
+  with `--shipped toolkit`; consumers wire `precommit: check-refs`. Executable
+  on disk, which `tests/dist-tree-test.sh` pins. Its two awk programs, the
+  Markdown reader and the existence test over the git listing, live in
+  `toolkit/check-refs-parse.sh`, which it sources from its own directory.
 - `toolkit/check-size.sh` — refuses a file over the size cap: 20000 bytes as
   `wc -c` counts them, 10000 for a `SKILL.md` at any depth. Reads every file on
   disk git does not ignore, skipping `plugin-dev/`, root `plans/`, lock files,
