@@ -39,11 +39,13 @@ when a bullet and the tree disagree.
 - `toolkit/dist.sh` — the dist branch's one script. Reads the `dist.include`
   allowlist at a consumer's root and builds, checks, validates and commits the
   tree holding only the listed paths; `release.sh` publishes it as the `dist`
-  branch and `dogfood.sh sync` copies the same set. Not opted in, it does
-  nothing. With a root justfile whose `build` recipe is public, `tree` runs it
-  in a copy of the commit and builds the tree from the commit's entries with the
-  build's changes over them; it sources `dist-build.sh` then. Its build runs
-  `check-refs.sh --tree` on the tree it built.
+  branch and `dogfood.sh sync` copies the same set; `paths` takes an optional
+  second directory, where the listed paths must exist, for a build's copy. Not
+  opted in, it does nothing. With a root justfile whose `build` recipe is
+  public, `tree` runs it in a copy of the commit and builds the tree from the
+  commit's entries with the build's changes over them; it sources
+  `dist-build.sh` then. Its build runs `check-refs.sh --tree` on the tree it
+  built.
 - `toolkit/check-refs.sh` — refuses broken Markdown references: a link, image or
   reference definition whose relative target is missing (outside the exempt
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root
@@ -89,18 +91,21 @@ when a bullet and the tree disagree.
   `dist.sh tree`, from their own directory, executable like every shipped file
   that starts with `#!`. Holds `list_ignored`, which lists the git-ignored paths
   of the repo and its initialised submodules for the copy's exclude list, and
-  reads the `$work` scratch directory `dogfood.sh` sets; and `dist_has_build`
-  and `dist_run_build`, which tell whether a directory's own justfile has a
-  public `build` recipe and run it there, with the caller's message prefix in
-  `dist_prefix`. `pre-tool` and `session-start` never load it.
+  reads the `$work` scratch directory `dogfood.sh` sets; `dist_copy_worktree`,
+  which copies a working tree minus ignored paths for a build to run in; and
+  `dist_has_build` and `dist_run_build`, which tell whether a directory's own
+  justfile has a public `build` recipe and run it there, with the caller's
+  message prefix in `dist_prefix`. `pre-tool` and `session-start` never load it.
 - `toolkit/dogfood.sh` — the dogfood launcher's one script, with three
   subcommands. `sync` mirrors the plugin tree, minus git-ignored paths and every
-  `.git`, into `dist/plugin/`, the copy the session loads; `pre-tool` is the
-  `PreToolUse(Write|Edit|NotebookEdit)` hook that refuses agent edits into that
-  copy and names the source path; `session-start` is the `SessionStart` hook
-  that warns when the session does not load the copy, no directory is there to
-  load, or `jq` is missing. Each finds the repo root from the script's own
-  location, never from `CLAUDE_PROJECT_DIR` or a hook payload's `cwd`.
+  `.git`, into `dist/plugin/`, the copy the session loads, built in a scratch
+  copy first when the plugin has a `dist.include` and a `build` recipe;
+  `pre-tool` is the `PreToolUse(Write|Edit|NotebookEdit)` hook that refuses
+  agent edits into that copy and names the source path; `session-start` is the
+  `SessionStart` hook that warns when the session does not load the copy, no
+  directory is there to load, or `jq` is missing. Each finds the repo root from
+  the script's own location, never from `CLAUDE_PROJECT_DIR` or a hook payload's
+  `cwd`.
 - `toolkit/bin/claude` — the dogfood shim, a `claude` that the consumer's
   `.envrc` puts first on PATH as `PATH_add plugin-dev/bin`. Never syncs: it
   execs the next `claude` on PATH with its arguments unchanged and

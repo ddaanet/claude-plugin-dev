@@ -74,6 +74,46 @@ files, as in the whole-tree case. A listed symlink takes the rule of a file and
 is not descended into; the dist tree refuses any symlink, so the copy is the
 more permissive of the two, and the release is what stops it.
 
+### With a `build` recipe
+
+A plugin with a `dist.include` and a public `build` recipe ships what that
+recipe generates, so the dogfood copy holds it too. Run in the working tree, the
+build would leave its output there, untracked, and git-ignoring it would drop it
+from the copy; so the sync builds elsewhere:
+
+1. `dist_has_build` asks the root's own justfile, before any copy is made, so a
+   plugin with no `build`, or no `dist.include`, is never copied and syncs as
+   above. A justfile that does not parse, or no `just` on PATH, refuses the
+   sync: reading either as "no build" would sync a copy that lacks what the
+   release ships.
+2. `dist_copy_worktree` copies the working tree to a scratch directory: the
+   uncommitted edits and untracked files, a submodule's files, minus the ignored
+   paths, every `.git` and `dist/plugin/`. The ignored-path excludes apply to
+   this copy only: the second rsync has none, so a file the build generates is
+   synced even where git ignores it.
+3. `dist_run_build` runs `just build` in the copy, its stdout sent to stderr. A
+   non-zero exit refuses the sync, naming the build.
+4. `dist.sh paths <root> <copy>` reads the list from the root, never from the
+   copy, so a build that rewrites `dist.include` changes nothing, and refuses a
+   listed path the copy lacks after the build. The filter rules then tell file
+   from directory in the copy, and rsync syncs from it to `dist/plugin/`.
+
+Every refusal, the failed build included, comes before `dist/plugin/` is made or
+touched, so the copy a session loads is never half built. The scratch directory
+is removed on every exit. The worktree gains nothing: the build's files exist
+only in the scratch copy.
+
+git's repository-local variables (`git rev-parse --local-env-vars`) are unset
+for the copy's listings, in a subshell, and for the build. An inherited
+`GIT_INDEX_FILE` would otherwise make the listing of a submodule fail or read
+another index, and a git command in the build would act on the real repository.
+The caller's shell keeps them.
+
+**Rejected: building in the working tree.** It leaves generated files among the
+source, and ignoring them for git drops them from the dogfood copy.
+**Rejected: syncing from the worktree, then building in `dist/plugin/`**: the
+session would load a half-built copy whenever the build failed.
+
 ## The plugin root is the repo root
 
 `install.sh` refuses a repo without a root `.claude-plugin/plugin.json`, and

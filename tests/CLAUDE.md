@@ -69,6 +69,11 @@ in `*.sh`, `*.just` and justfiles), `whitespace-test.sh` (the `whitespace`
 recipe, against a fixture repo), `format-docs-test.sh` (the `format-docs`
 recipe, against a fixture repo and a stub rumdl: what it restages), the
 `dogfood.sh` suites (`dogfood-sync-{copy,nested,allowlist,refusal}-test.sh`,
+`dogfood-sync-build-test.sh` (`sync` with a `build` recipe: the scratch copy
+holds the edits and leaves out ignored paths, the build's files are synced
+though git ignores them, the worktree gains nothing, a failed build or an
+unparsable justfile leaves `dist/` untouched, an inherited `GIT_INDEX_FILE` in a
+repo with a submodule, and no copy for a plugin without a `build`),
 `dogfood-pre-tool-{paths,jq}-test.sh` and
 `dogfood-session-{start,warn}-test.sh`) and
 `dogfood-launcher-{exec,path,bin}-test.sh` (the `bin/claude` shim).

@@ -290,6 +290,9 @@ present tense.
 - `session-start` reports a session that does not load the copy, a missing copy
   directory, and a missing `jq`.
 - A failed sync is loud, and every refusal comes before the copy is made.
+- With a `dist.include` and a public `build` recipe, the sync builds in a
+  scratch copy of the working tree and syncs the listed paths from it; the
+  worktree gains nothing, and a failed build leaves `dist/plugin/` as it was.
 - The shim exports `CLAUDE_CODE_PLUGIN_DIRS` rather than passing `--plugin-dir`,
   and execs the next `claude` on PATH. The shim never syncs.
 - The shim appends `<root>/dist/plugin/bin` to PATH unconditionally, after the

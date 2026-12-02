@@ -55,8 +55,20 @@ usage() {
 # contents, then `- *` for the rest. A dist.include with no dist.sh beside this
 # script refuses the sync, since copying without the list would ship what the
 # list leaves out.
+#
+# With a dist.include and a public recipe named build in the root's justfile
+# (dist_has_build, asked before any copy is made), the build runs first: the
+# working tree is copied to $work/copy (dist_copy_worktree, which leaves out
+# the ignored paths), `just build` runs there (dist_run_build), and the sync
+# reads that copy instead of the root. The ignored-path excludes belong to the
+# first copy only, so a generated file git ignores is synced. The list is
+# still read from the root, never from the copy, and dist.sh checks each
+# listed path in the copy. Every refusal, a failed build included, comes before
+# dist/plugin/ is made or touched, and the EXIT trap removes $work whatever the
+# status. The root's justfile is read only with a dist.include, so a plugin
+# without one syncs as before.
 sync_copy() {
-    local root dist status=0 allowlisted=0 lib
+    local root dist status=0 allowlisted=0 lib src where=()
     root="$(root_dir && printf x)"
     root="${root%x}"
     require_manifest "$root"
@@ -70,12 +82,23 @@ sync_copy() {
     lib="${lib%x}"
     # shellcheck source=dist-build.sh
     source "${lib%/dist.sh}/dist-build.sh"
-    list_ignored "$root" "" >"$work/excludes"
-    printf '%s\0' '.git' '/dist/plugin/' >>"$work/excludes"
+    # shellcheck disable=SC2034  # read by dist-build.sh's functions
+    dist_prefix=dogfood
     dist="$(dist_path && printf x)"
     dist="${dist%x}"
+    src="$root"
+    if [[ -f "$dist" && -f "$root/dist.include" ]] && dist_has_build "$root"; then
+        src="$work/copy"
+        where=("$src")
+        dist_copy_worktree "$root" "$src"
+        dist_run_build "$src"
+        : >"$work/excludes"
+    else
+        list_ignored "$root" "" >"$work/excludes"
+    fi
+    printf '%s\0' '.git' '/dist/plugin/' >>"$work/excludes"
     if [[ -f "$dist" ]]; then
-        bash "$dist" paths "$root" >"$work/listed" || status=$?
+        bash "$dist" paths "$root" ${where[@]+"${where[@]}"} >"$work/listed" || status=$?
         case "$status" in
             0) allowlisted=1 ;;
             3) ;;
@@ -91,20 +114,21 @@ sync_copy() {
         exit 1
     fi
     if [[ "$allowlisted" == 1 ]]; then
-        filter_rules "$root" >"$work/filters"
+        filter_rules "$src" >"$work/filters"
     fi
     mkdir -p "$root/dist/plugin"
     if [[ "$allowlisted" == 1 ]]; then
         rsync -a --delete --delete-excluded --from0 --filter=". $work/filters" \
-            "$root/" "$root/dist/plugin/"
+            "$src/" "$root/dist/plugin/"
     else
         rsync -a --delete --delete-excluded --from0 --exclude-from=- \
-            "$root/" "$root/dist/plugin/" <"$work/excludes"
+            "$src/" "$root/dist/plugin/" <"$work/excludes"
     fi
 }
 
-# filter_rules <root>: print the NUL-delimited filter rules of an allowlisted
-# sync, from $work/excludes and $work/listed. A listed path is literal: dist.sh
+# filter_rules <dir>: print the NUL-delimited filter rules of an allowlisted
+# sync, from $work/excludes and $work/listed, telling file from directory in <dir>,
+# the tree being synced: the root, or the build's copy. A listed path is literal: dist.sh
 # refused glob and escape characters. A symlink is not a directory to rsync, so
 # it takes a file rule even when it names one.
 filter_rules() {
