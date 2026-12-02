@@ -62,8 +62,8 @@ arguments, in a copy of the release commit's files:
 - By-products under a listed path ship too, a `__pycache__` for one; remove them
   in the recipe. A symlink under a listed path is refused.
 - The recipe must be public: `just --summary` does not list a `[private]` one,
-  so it does not count. A name that only contains `build` (`build-docs`) or a
-  module's `x::build` does not count either.
+  so it does not count. An alias named `build`, a name that only contains
+  `build` (`build-docs`) or a module's `x::build` does not count either.
 - Its output goes to stderr. A failing build refuses the release, as does a
   justfile `just` cannot parse, or `just` missing from PATH.
 

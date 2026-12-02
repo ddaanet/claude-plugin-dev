@@ -185,12 +185,16 @@ root_has_justfile() {
     return "$found"
 }
 
-# checkout_commit <commit> <dir>: <commit>'s files, attributes applied, in the
-# new directory <dir>, a gitlink as an empty directory.
+# checkout_commit <commit> <dir>: <commit>'s files, its own attributes applied,
+# in the new directory <dir>, a gitlink as an empty directory. <dir> is the work
+# tree of the checkout: git reads .gitattributes from the work tree before the
+# index, and checks out only what is under the current directory when that is
+# inside the work tree, so the caller's would give its own attributes and, from
+# a subdirectory, part of the commit.
 checkout_commit() {
     mkdir "$2"
     GIT_INDEX_FILE="$tmp/copy.index" git read-tree "$1"
-    GIT_INDEX_FILE="$tmp/copy.index" git checkout-index -a --prefix="$2/"
+    GIT_INDEX_FILE="$tmp/copy.index" git --work-tree="$2" checkout-index -a
     rm -f "$tmp/copy.index"
 }
 
