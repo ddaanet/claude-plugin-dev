@@ -67,6 +67,9 @@ arguments, in a copy of the release commit's files:
 - Its output goes to stderr. A failing build refuses the release, as does a
   justfile `just` cannot parse, or `just` missing from PATH.
 
+`just dogfood` runs the same recipe in a copy of your working tree instead; see
+[Promoting changes](dogfood.md#promoting-changes).
+
 What each check does:
 
 - **Refuses the release** (no commit, no tag, nothing pushed): a listed path
@@ -81,8 +84,9 @@ What each check does:
   or `.git` component; an empty component; a leading or trailing blank; any of
   `*`, `?`, `[`, `]` or a backslash, since paths are literal; a CRLF file.
 - **Refuses the dogfood sync**, leaving the previous copy: the same bad lines, a
-  listed path missing from the working tree, or `dist.include` present with
-  `dist.sh` missing.
+  listed path missing from the working tree, or with a `build` from its copy
+  once the build has run, a failing build, a justfile `just` cannot parse,
+  `just` missing from PATH, or `dist.include` present with `dist.sh` missing.
 - **Warns and goes on**, saying the plugin goes to directory review rather than
   that it is blocked: more than 512 files; a file over 256 KiB that is not an
   image or a font; a root `README.md` under 40 words; no `LICENSE` file and no

@@ -96,7 +96,10 @@ from the copy; so the sync builds elsewhere:
 4. `dist.sh paths <root> <copy>` reads the list from the root, never from the
    copy, so a build that rewrites `dist.include` changes nothing, and refuses a
    listed path the copy lacks after the build. The filter rules then tell file
-   from directory in the copy, and rsync syncs from it to `dist/plugin/`.
+   from directory in the copy, and rsync syncs from it to `dist/plugin/`. This
+   sync adds `--checksum`: a build can fix or preserve a file's mtime, and
+   rsync's size and mtime check would then keep the old content of a file whose
+   size did not change. The sync without a build keeps that check.
 
 Every refusal, the failed build included, comes before `dist/plugin/` is made or
 touched, so the copy a session loads is never half built. The scratch directory

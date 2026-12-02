@@ -52,9 +52,12 @@ dotfiles).
   `sync` mirrors the plugin tree (only the `dist.include` paths, where the
   plugin has one), minus git-ignored paths (a submodule's own ignores included)
   and `.git`, into `dist/plugin/`; it sources `dist-build.sh` beside it, which
-  lists the ignored paths. `pre-tool` is the `PreToolUse` hook that refuses
-  edits into that copy, and `session-start` the `SessionStart` hook that warns
-  when a session does not load it. See [Dogfooding](#dogfooding).
+  lists the ignored paths. With a `dist.include` and a public `build` recipe, it
+  runs the build in a scratch copy first and syncs what that generates, ignored
+  or not; see [Promoting changes](manual/dogfood.md#promoting-changes).
+  `pre-tool` is the `PreToolUse` hook that refuses edits into that copy, and
+  `session-start` the `SessionStart` hook that warns when a session does not
+  load it. See [Dogfooding](#dogfooding).
 - **`bin/claude`** — the dogfood shim. First on PATH, it points
   `CLAUDE_CODE_PLUGIN_DIRS` at `dist/plugin/`, appends the copy's `bin/` to
   PATH, and execs the next `claude` on PATH. It never syncs, and sets both

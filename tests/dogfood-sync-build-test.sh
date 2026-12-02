@@ -273,6 +273,33 @@ assert_absent "$consumer/dist/plugin/skills/demo/old.md" "deleted by the build: 
 assert_file "$consumer/dist/plugin/skills/demo/SKILL.md" "deleted by the build: the rest stays"
 assert_file "$consumer/skills/demo/old.md" "deleted by the build: the worktree keeps the file"
 
+echo "=== a generated file of the same size and mtime is synced by content ==="
+make_consumer
+printf 'one\n' > "$consumer/other/in"
+set_build 'cp other/in skills/demo/out.md' 'touch -t 200001010000 skills/demo/out.md'
+commit_all
+run_dogfood sync
+assert_content "$consumer/dist/plugin/skills/demo/out.md" "one" "fixed mtime: the first sync"
+printf 'two\n' > "$consumer/other/in"
+run_dogfood sync
+assert_eq "$rc" "0" "fixed mtime: exit code"
+assert_content "$consumer/dist/plugin/skills/demo/out.md" "two" "fixed mtime: the new content is synced"
+
+echo "=== an ignored name the listing refuses stops the sync before the build ==="
+make_consumer
+set_build 'touch "$MARKER"'
+commit_all
+printf 'x\n' > "$consumer/skills/demo/odd[1].gen"
+mkdir -p "$consumer/dist/plugin"
+printf 'old\n' > "$consumer/dist/plugin/keep.md"
+before="$(tree_state "$consumer/dist")"
+run_dogfood sync
+assert_eq "$rc" "1" "refused listing: exit code"
+assert_contains "$err" "dogfood: ignored entry 'skills/demo/odd\[1\].gen' holds a pattern character" "refused listing: the refusal names the path"
+assert_absent "$sandbox/marker" "refused listing: the build did not run"
+assert_eq "$(tree_state "$consumer/dist")" "$before" "refused listing: dist/plugin/ is untouched"
+assert_no_scratch "refused listing"
+
 # fixture_git: git isolated from the user's config, file transport allowed.
 fixture_git() {
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git \
