@@ -87,10 +87,10 @@ review, and the Codex port would add about 16 more. The port waits on this.
 
 ## Consequences for the work
 
-- `dogfood.sh` (18421 bytes) and `release-publish.sh` (19925) are near the
-  20000-byte cap. The copy and the run are needed by `dist.sh`, `dogfood.sh` and
-  `check-refs.sh`, so they go in one new sourced file, `toolkit/dist-build.sh`,
-  which already holds `list_ignored`.
+- `release-publish.sh` (19925 bytes) is near the 20000-byte cap. The copy and
+  the run are needed by `dist.sh`, `dogfood.sh` and `check-refs.sh`, so they go
+  in one new sourced file, `toolkit/dist-build.sh`, which already holds
+  `list_ignored`.
 - `push_dist`'s comment, `docs/references/dist-branch.md` "Reproducible commits"
   and `recovery.md` say the same inputs rebuild the same sha. With a build that
   holds only if the build is deterministic; all are reworded to rest on the
@@ -106,15 +106,20 @@ review, and the Codex port would add about 16 more. The port waits on this.
 - Whatever the build leaves under a listed path ships, by-products included: a
   Python generator that imports a module from a listed `scripts/` ships its
   `__pycache__`. The recipe has to avoid or remove them.
-- A build that fails only on the release commit leaves that commit and its tag,
-  both local. Nothing is public. `just resume-release` builds the same commit,
-  so it clears a passing failure only. For one that repeats, the error's hint is
-  to commit the fix on top, move the local tag to it and resume.
+- A release whose build or validation fails on the release commit undoes that
+  commit and its tag, both still local, so the same command runs again, gate
+  included. Rejected: a fix commit under a moved tag, which ships without the
+  release gate and which a `precommit` running `check-version` refuses.
+- A resume undoes nothing, since commits may sit on top of the release and
+  `main` or the tag may be public. A build that fails there every time has no
+  command that clears it. It takes a run that stopped for another reason first,
+  and then a build that fails on the release commit.
 
 ## Tasks
 
 Each task is one commit with its tests and the docs it names, reviewed as it
-lands. Steps are contracts, not code.
+lands. Steps are contracts, not code. A new suite is also described in
+`tests/CLAUDE.md`.
 
 1. **Split `release-publish.sh`.** It has 75 bytes left. `dist_preflight`,
    `dist_opted_in` and `push_dist` move unchanged to a new sourced
@@ -129,14 +134,23 @@ lands. Steps are contracts, not code.
      of the release commit, validates it and makes the dist commit on that tip.
    - `push_dist` builds nothing: it keeps its tag probes and its pushes, and
      publishes the commit that step made.
-   - A refusal leaves local `main`, origin's `main`, the tag on origin and
-     `dist` as they were. While origin has no such tag, the hint is: commit the
-     fix, `git tag -f -a vX.Y.Z -m "Release X.Y.Z"`, `just resume-release`. Once
-     origin has it, the hint names the resume only.
+   - In release mode, a refused build or a failed validation, with `HEAD` still
+     at the release commit, puts the repository back as it was before the bump:
+     the tag deleted, the branch back on the previous commit, the manifests
+     restored, `TASK.md` and `TODO.md` as they are on disk. A first release made
+     no commit, so only its tag goes. The hint is the one `rollback_bump`
+     prints: fix, then run the same command again. With `HEAD` elsewhere nothing
+     is undone and the error says so.
+   - In resume mode nothing is undone, and the hint names `just resume-release`.
+     A failure to read origin is not a refusal: in both modes it keeps the
+     commit and the tag and names the resume, as `ls_remote_sha` does.
    - Tests, in a new `tests/release-dist-prepush-test.sh`: a validation that
-     passes at `HEAD` and fails on the release commit pushes nothing; following
-     the hint then finishes the release; a resume whose `dist` landed validates
-     nothing. Existing suites that expect the refusal after the tag push change.
+     passes at `HEAD` and fails on the release commit pushes nothing and leaves
+     `HEAD`, the tags, the manifests and a dirty `TASK.md` as they were, from
+     `main`, from `dev` and on a first release; the same command then succeeds
+     once the cause is gone; a resume that fails there keeps the commit and tag;
+     a resume whose `dist` landed validates nothing. A rejected push of `dist`
+     still comes after the tag push, so the suites covering it stay as they are.
    - Docs: `dist-branch.md` ("Validation runs in the pre-flight", "Reproducible
      commits"), `recovery.md` (466 bytes left under the cap), `design.md`, the
      manual's `dist-branch.md`, the `release.just` header.
@@ -183,7 +197,7 @@ lands. Steps are contracts, not code.
 6. **The migration note.** `toolkit/migrations/v0.19.0.md`, marked breaking: an
    existing recipe named `build` now runs for a plugin with a `dist.include`, in
    a copy with no `.git` and nothing ignored; rename it if it is not the dist
-   build. `tests/dist-tree-test.sh` lists the note.
+   build.
 
 ## For handoff
 
