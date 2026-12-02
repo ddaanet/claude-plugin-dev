@@ -59,8 +59,8 @@ prepare_dist() {
     # whose subject names this release commit is this release's dist, taken as
     # it stands with no build and no validation. Otherwise the release commit's
     # dist tree is built, validated and committed on that tip. A refusal goes
-    # through dist_refused. A failed read of origin is not one: ls_remote_sha
-    # keeps the commit and the tag and names the resume.
+    # through dist_refused. A failed read of origin is not one: it keeps the
+    # commit and the tag and names the resume.
     local tip dist_tree
     dist_commit=""
     dist_landed=0
@@ -68,7 +68,12 @@ prepare_dist() {
     if [ -n "$tip" ]; then
         git cat-file -e "$tip" 2>/dev/null \
             || git fetch -q origin dist \
-            || die "could not fetch origin's dist branch to check it — nothing was pushed"
+            || {
+                printf 'hint: the release commit and tag %s are kept, and this run pushed nothing.\n' "$tag" >&2
+                # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
+                printf '      clear what the fetch reported above, then run `just resume-release`.\n' >&2
+                die "could not fetch origin's dist branch to check it"
+            }
         # The message is the record of which release commit the branch was built
         # from, so a match means this release's dist already landed.
         if [ "$(git log -1 --format=%s "$tip")" = "dist v$V from $release_commit" ]; then
@@ -104,10 +109,10 @@ dist_refused() {
     # says what was and was not undone.
     local why="$1"
     if [ "$mode" = resume ]; then
-        printf 'hint: nothing was undone and nothing is public. Fix what was reported above,\n' >&2
+        printf 'hint: this run undid nothing and pushed nothing. Fix what was reported above,\n' >&2
         # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
         printf '      then run `just resume-release`.\n' >&2
-        die "$why — nothing was pushed"
+        die "$why"
     fi
     if [ "$(git rev-parse HEAD)" != "$release_commit" ]; then
         printf 'hint: HEAD is no longer the release commit, so nothing was undone; the commit and\n' >&2

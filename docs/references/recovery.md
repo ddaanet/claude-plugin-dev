@@ -80,7 +80,7 @@ never names a `ref` that is not on origin. It probes `dist` and `dist-v$V` on
 origin before it acts, and tells a landed branch by the tip's subject,
 `dist v$V from <the tag's commit>`, so a resume needs no rebuild to know
 ([dist-branch.md](dist-branch.md)). The tag probe, local and origin, runs before
-the branch push, so a `dist-v$V` at another sha leaves nothing pushed. A
+the branch push, so a `dist-v$V` at another sha leaves `dist` unpushed. A
 rejected branch push dies naming `just resume-release` and is never forced.
 Resume reads the opt-in from the tag's commit, not the worktree, and
 `prepare_dist` builds and validates a `dist` not yet landed before `main` moves;

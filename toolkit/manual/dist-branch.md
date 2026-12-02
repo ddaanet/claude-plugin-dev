@@ -71,4 +71,5 @@ A release that stopped partway is finished with `just resume-release`, which
 takes a `dist` already on origin as it stands, builds one that is missing and
 pushes only what is missing; a resume that fails validation undoes nothing. A
 `dist-vX.Y.Z` tag that already points elsewhere, locally or on origin, is
-refused and never moved, and nothing is pushed.
+refused and never moved, and `dist` is not pushed; `main` and the `vX.Y.Z` tag
+may already be on origin by then.

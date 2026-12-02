@@ -142,8 +142,8 @@ to match: the dist commit follows the source, not the reverse.
 `dist-v<version>` is a lightweight tag at the dist commit, local and on origin.
 The branch tip moves; the tag names one release's tree. A local or origin tag at
 another sha is refused and never moved, and both are probed before the branch is
-pushed, so a conflicting tag leaves nothing pushed rather than a branch ahead of
-a tag that cannot follow it.
+pushed, so a conflicting tag leaves `dist` unpushed rather than ahead of a tag
+that cannot follow it. `main` and the release tag may already be on origin.
 
 ## The manual ships, the design does not
 

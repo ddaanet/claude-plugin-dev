@@ -91,8 +91,9 @@ new_sandbox() {
     # $1=marketplace entry version, or "" for no entry (first publication).
     # Sets $sandbox, $plugin, $origin, $marketplace; exports MARKETPLACE_DIR,
     # PATH, GH_*, CLAUDE_*. The git wrapper in $sandbox/wrap logs pushes and
-    # fails `commit-tree` while FAIL_COMMIT_TREE is set, and a push of
-    # a dist-v tag while FAIL_DIST_TAG is. The claude stub fails
+    # fails `commit-tree` while FAIL_COMMIT_TREE is set, a push of
+    # a dist-v tag while FAIL_DIST_TAG is, and `fetch -q origin dist` while
+    # FAIL_DIST_FETCH is. The claude stub fails
     # from call number $CLAUDE_FAIL_FROM on, and while CLAUDE_MOVE_HEAD is set
     # commits on top of HEAD in $plugin first.
     local entry_version="$1"
@@ -127,6 +128,10 @@ exit 0
 STUB
     cat > "$sandbox/wrap/git" <<STUB
 #!/bin/sh
+if [ "\$*" = "fetch -q origin dist" ] && [ -n "\${FAIL_DIST_FETCH:-}" ]; then
+    echo "git: stub refusing the dist fetch" >&2
+    exit 128
+fi
 for a in "\$@"; do
     [ "\$a" = push ] && echo "\$*" >> "$sandbox/push.log"
     case "\$a" in dist-v[0-9]*) [ "\$1" = push ] && [ -n "\${FAIL_DIST_TAG:-}" ] && { echo "git: stub refusing the dist tag" >&2; exit 1; } ;; esac
@@ -345,6 +350,55 @@ assert_eq "$(cat "$sandbox/push.log")" "" "failed resume: nothing pushed"
 run_in "$plugin" bash plugin-dev/release.sh --resume
 assert_eq "$rc" "0" "failed resume: the next resume: exit code"
 assert_released 1.2.4 "failed resume: finished"
+
+echo "=== a resume that fails validation with main and the tag public does not deny it ==="
+new_sandbox "1.2.3"
+cat > "$origin/hooks/pre-receive" <<'HOOK'
+#!/bin/sh
+while read -r old new ref; do
+    [ "$ref" != refs/heads/dist ] || exit 1
+done
+HOOK
+chmod +x "$origin/hooks/pre-receive"
+run_in "$plugin" bash plugin-dev/release.sh patch
+rm -f "$origin/hooks/pre-receive"
+assert_eq "$rc" "1" "public setup: the release stopped at the dist push"
+assert_eq "$(origin_sha refs/heads/main)" "$(git -C "$plugin" rev-parse HEAD)" "public setup: main is on origin"
+assert_eq "$(origin_sha refs/tags/v1.2.4)" "$(git -C "$plugin" rev-parse v1.2.4)" "public setup: the tag is on origin"
+before="$(state_snapshot)"
+: > "$sandbox/push.log"
+CLAUDE_FAIL_FROM=1 run_in "$plugin" bash plugin-dev/release.sh --resume
+assert_eq "$rc" "1" "public resume: exit code"
+assert_eq "$(grep -cE 'nothing is public|nothing was pushed' <<<"$out" || true)" "0" \
+    "public resume: the output does not say nothing is public"
+assert_contains "$out" "just resume-release" "public resume: the hint names resume-release"
+assert_eq "$(state_snapshot)" "$before" "public resume: commit, tag, tree and origin kept"
+assert_eq "$(cat "$sandbox/push.log")" "" "public resume: nothing pushed"
+run_in "$plugin" bash plugin-dev/release.sh --resume
+assert_eq "$rc" "0" "public resume: the next resume: exit code"
+assert_released 1.2.4 "public resume: finished"
+
+echo "=== a failed fetch of dist keeps the commit and the tag and names the resume ==="
+# The refspec covers main alone, so the pre-flight's fetch leaves the dist tip
+# absent here and prepare_dist has to fetch it.
+new_sandbox "1.2.3"
+git -C "$plugin" config remote.origin.fetch '+refs/heads/main:refs/remotes/origin/main'
+older="$(git -C "$origin" -c user.name=t -c user.email=t@example.com commit-tree 'main^{tree}' -m "dist v1.2.3 from elsewhere")"
+git -C "$origin" update-ref refs/heads/dist "$older"
+forget_setup_pushes
+for run in patch --resume; do
+    FAIL_DIST_FETCH=1 run_in "$plugin" bash plugin-dev/release.sh "$run"
+    assert_eq "$rc" "1" "failed fetch, $run: exit code"
+    assert_contains "$out" "stub refusing the dist fetch" "failed fetch, $run: it is the fetch that failed"
+    assert_contains "$out" "just resume-release" "failed fetch, $run: the hint names resume-release"
+    assert_eq "$(git -C "$plugin" log -1 --format=%s)" "release: 1.2.4" "failed fetch, $run: the commit is kept"
+    assert_eq "$(git -C "$plugin" rev-parse -q --verify 'refs/tags/v1.2.4^{commit}')" \
+        "$(git -C "$plugin" rev-parse HEAD)" "failed fetch, $run: the tag is kept"
+    assert_eq "$(cat "$sandbox/push.log")" "" "failed fetch, $run: nothing pushed"
+done
+run_in "$plugin" bash plugin-dev/release.sh --resume
+assert_eq "$rc" "0" "failed fetch: the next resume: exit code"
+assert_released 1.2.4 "failed fetch: finished"
 
 echo "=== a resume whose dist already landed validates nothing ==="
 new_sandbox "1.2.3"
