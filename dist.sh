@@ -9,7 +9,8 @@
 #                                        refused when a Markdown reference in it leaves it
 #   validate <tree>                      claude plugin validate --strict on that tree, extracted
 #   commit <src> <tree> <ver> [<parent>] print a commit of <tree>, author and committer copied from <src>
-#   paths <root>                         print <root>/dist.include's paths, NUL-delimited
+#   paths <root> [<dir>]                 print <root>/dist.include's paths, NUL-delimited; each must
+#                                        exist in <dir>, which is <root> unless given
 #
 # The allowlist is one path per line, relative to the root. Blank lines and
 # lines starting with # are skipped; a trailing / is stripped. Paths are
@@ -283,14 +284,16 @@ cmd_commit() {
 }
 
 cmd_paths() {
-    [ $# -eq 1 ] || die "usage: dist.sh paths <root>"
-    local root="$1" p
+    [ $# -eq 1 ] || [ $# -eq 2 ] || die "usage: dist.sh paths <root> [<dir>]"
+    local root="$1" dir="${2:-$1}" p where
+    where="$dir"
+    [ $# -eq 1 ] || where="the build of $root"
     [ -f "$root/dist.include" ] || exit 3
     make_tmp
     read_allowlist "$root/dist.include" "$tmp/listed"
     while IFS= read -r -d '' p; do
-        if [ ! -e "$root/$p" ] && [ ! -L "$root/$p" ]; then
-            problem "dist.include lists '$p', which matches nothing in $root"
+        if [ ! -e "$dir/$p" ] && [ ! -L "$dir/$p" ]; then
+            problem "dist.include lists '$p', which matches nothing in $where"
         fi
     done < "$tmp/listed"
     [ "$problems" -eq 0 ] || exit 1

@@ -4,8 +4,10 @@
 # Sourced, from this script's own directory and into the caller's shell, never
 # run on its own. Holds list_ignored, which dogfood.sh calls on its sync path
 # and which reads $work, the scratch directory dogfood.sh sets before it calls
-# it, and the build's two functions, dist_has_build and dist_run_build, which
-# dist.sh calls. Executable like every shipped file that starts with #!.
+# it, dist_copy_worktree, which makes the copy a build runs in from a working
+# tree, and the build's two functions, dist_has_build and dist_run_build. The
+# callers set $dist_prefix, the name their messages open with. Executable like
+# every shipped file that starts with #!.
 
 # list_ignored <dir> <prefix>: print, NUL-terminated, the untracked ignored
 # entries of the repo at <dir>, then those of each initialised submodule in
@@ -21,7 +23,7 @@
 # recursion, called as a plain statement and never as a condition. Reads use
 # fd 3, since the recursion runs inside the caller's loop. An entry holding
 # * ? [ ] or a backslash, prefix included, ends the script before rsync runs
-# or dist/ is touched: rsync reads the first four as wildcards and a backslash
+# or dist/ is touched, naming $dist_prefix: rsync reads the first four as wildcards and a backslash
 # as an escape only when a wildcard is present, so such names are refused
 # rather than escaped.
 list_ignored() {
@@ -33,7 +35,7 @@ list_ignored() {
         entry="$prefix$entry"
         case "$entry" in
             *'*'* | *'?'* | *'['* | *']'* | *\\*)
-                printf "dogfood: ignored entry '%s' holds a pattern character (* ? [ ] or \\\\); sync refused\n" "$entry" >&2
+                printf "%s: ignored entry '%s' holds a pattern character (* ? [ ] or \\\\); sync refused\n" "$dist_prefix" "$entry" >&2
                 exit 1
                 ;;
         esac
@@ -46,6 +48,28 @@ list_ignored() {
         [[ -e "$dir/$entry/.git" ]] || continue
         list_ignored "$dir/$entry" "$prefix$entry/"
     done 3<"$staged"
+}
+
+# dist_copy_worktree <root> <dest>: copy the working tree at <root> to the new
+# directory <dest>: tracked and untracked files with their uncommitted edits, a
+# submodule's files included, minus every ignored path (list_ignored), .git at
+# any depth and <root>/dist/plugin/. Reads $work for its scratch files. The
+# variables git names as repository-local are unset for the listings only, in a
+# subshell, so an inherited GIT_INDEX_FILE neither fails the listing of a
+# submodule nor reads another repository's index, and the caller's shell keeps
+# them. The caller runs with errexit and calls this as a plain statement: a
+# refused or failed listing ends it, and the subshell must not sit in a `||` or
+# an `if`, where errexit is off for the whole of list_ignored.
+dist_copy_worktree() {
+    local excludes
+    excludes="$(mktemp "$work/copy-excludes.XXXXXX")"
+    (
+        # shellcheck disable=SC2046  # word-splitting is the point: a var-name list
+        unset $(git rev-parse --local-env-vars)
+        list_ignored "$1" ""
+    ) >"$excludes"
+    printf '%s\0' '.git' '/dist/plugin/' >>"$excludes"
+    rsync -a --from0 --exclude-from=- "$1/" "$2/" <"$excludes"
 }
 
 # dist_has_build <dir>: exit 0 when <dir>'s own justfile has a public recipe

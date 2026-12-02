@@ -110,10 +110,22 @@ backslash, naming that path, and without `rsync` on PATH. It also refuses when
 `dist.sh paths` fails, as it does on a `dist.include` it rejects, and when a
 `dist.include` is present with no `dist.sh` beside `dogfood.sh`, since copying
 without the list would ship what it leaves out. Each refusal leaves `dist/`
-untouched. A git error listing the root or an initialised submodule stops the
-sync with git's own message, `dist/` untouched. rsync's own errors are shown as
-they come, and a failure exits non-zero. A file vanishing mid-sync, or two syncs
-colliding, fails the same way; a re-run repairs it.
+untouched.
+
+With a `dist.include` and a public `build` recipe (`just --summary` lists it; a
+`[private]` one does not count), the sync copies the working tree, uncommitted
+edits and untracked files included, to a scratch directory without `.git` or
+ignored paths, runs `just build` there with no arguments, and syncs the listed
+paths from that copy. A file the build generates is synced even where git
+ignores it, a file the build deletes leaves `dist/plugin/`, and the working tree
+gains nothing. The paths are read from your `dist.include`, not from the copy's,
+and each must exist after the build. A failing build, a justfile that does not
+parse and a missing `just` refuse the sync, `dist/plugin/` untouched. Git's
+repository-local variables are unset for the build. Without a `build`, nothing
+is copied or run. A git error listing the root or an initialised submodule stops
+the sync with git's own message, `dist/` untouched. rsync's own errors are shown
+as they come, and a failure exits non-zero. A file vanishing mid-sync, or two
+syncs colliding, fails the same way; a re-run repairs it.
 
 Run `just dogfood` from your own shell, not through an agent's Bash tool: the
 recipe is deliberately not excluded from the sandbox, because the justfile it
