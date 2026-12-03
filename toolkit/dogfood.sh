@@ -69,7 +69,7 @@ usage() {
 # status. The root's justfile is read only with a dist.include, so a plugin
 # without one syncs as before.
 sync_copy() {
-    local root dist status=0 allowlisted=0 lib src where=() compare=()
+    local root dist status=0 allowlisted=0 src compare=()
     root="$(root_dir && printf x)"
     root="${root%x}"
     require_manifest "$root"
@@ -78,29 +78,25 @@ sync_copy() {
     # Not local: the EXIT trap reads it after sync_copy has returned.
     work="$(mktemp -d "${TMPDIR:-/tmp}/dogfood.XXXXXX")"
     trap 'rm -rf "$work"' EXIT
-    # list_ignored lives beside this script; dist_path's directory, x-shielded.
-    lib="$(dist_path && printf x)"
-    lib="${lib%x}"
-    # shellcheck source=dist-build.sh
-    source "${lib%/dist.sh}/dist-build.sh"
-    # shellcheck disable=SC2034  # read by dist-build.sh's functions
-    dist_prefix=dogfood
+    # dist-build.sh lives beside dist.sh; dist_path, x-shielded.
     dist="$(dist_path && printf x)"
     dist="${dist%x}"
+    # shellcheck source=dist-build.sh
+    source "${dist%/dist.sh}/dist-build.sh"
+    # shellcheck disable=SC2034  # read by dist-build.sh's functions
+    dist_prefix=dogfood
     src="$root"
     if [[ -f "$dist" && -f "$root/dist.include" ]] && dist_has_build "$root"; then
         src="$work/copy"
-        where=("$src")
         compare=(--checksum)
         dist_copy_worktree "$root" "$src"
         dist_run_build "$src"
-        : >"$work/excludes"
+        printf '%s\0' '.git' '/dist/plugin/' >"$work/excludes"
     else
-        list_ignored "$root" "" >"$work/excludes"
+        dist_source_excludes "$root" "$work/excludes"
     fi
-    printf '%s\0' '.git' '/dist/plugin/' >>"$work/excludes"
     if [[ -f "$dist" ]]; then
-        bash "$dist" paths "$root" ${where[@]+"${where[@]}"} >"$work/listed" || status=$?
+        bash "$dist" paths "$root" "$src" >"$work/listed" || status=$?
         case "$status" in
             0) allowlisted=1 ;;
             3) ;;

@@ -49,7 +49,7 @@ cmd_enabled() {
 
 cmd_tree() {
     [ $# -eq 1 ] || die "usage: dist.sh tree <commit>"
-    local commit manifest_sha="" i p path mode sha size meta entry included
+    local commit manifest_sha i p path mode sha meta entry included
     local count tree
     commit="$(git rev-parse --verify --quiet "$1^{commit}")" || die "'$1' is not a commit"
     command -v jq >/dev/null 2>&1 || die "jq is not on PATH; tree reads the license from plugin.json"
@@ -74,13 +74,13 @@ cmd_tree() {
     # Every entry of the commit, recursive. An entry is in the result when it
     # equals a listed path or sits under one, and, after a build, when the build
     # left it a file (a gitlink: a directory) at that path.
-    git ls-tree --full-tree -r -l -z "$commit" > "$tmp/ls"
+    git ls-tree --full-tree -r -z "$commit" > "$tmp/ls"
     : > "$tmp/info"
     build_copy "$commit"
     while IFS= read -r -d '' entry; do
         meta="${entry%%$'\t'*}"
         path="${entry#*$'\t'}"
-        read -r mode _ sha size <<<"$meta"
+        read -r mode _ sha <<<"$meta"
         if [ "$built" -eq 1 ] && ! kept_by_build "$mode" "$path"; then
             continue
         fi
@@ -105,18 +105,8 @@ cmd_tree() {
     done
     GIT_INDEX_FILE="$tmp/index" git update-index -z --index-info < "$tmp/info"
     tree="$(GIT_INDEX_FILE="$tmp/index" git write-tree)"
-    # The result's files, as "sha TAB size TAB path" records for the warnings.
     git ls-tree --full-tree -r -l -z "$tree" > "$tmp/final"
-    : > "$tmp/files"
-    while IFS= read -r -d '' entry; do
-        meta="${entry%%$'\t'*}"
-        path="${entry#*$'\t'}"
-        read -r mode _ sha size <<<"$meta"
-        printf '%s\t%s\t%s\0' "$sha" "$size" "$path" >> "$tmp/files"
-        if [ "$path" = ".claude-plugin/plugin.json" ]; then
-            manifest_sha="$sha"
-        fi
-    done < "$tmp/final"
+    manifest_sha="$(git rev-parse --verify --quiet "$tree:.claude-plugin/plugin.json" || true)"
     if [ -z "$manifest_sha" ]; then
         problem "the dist tree has no .claude-plugin/plugin.json"
     elif ! git cat-file blob "$manifest_sha" | jq -e . >/dev/null 2>&1; then
@@ -125,7 +115,7 @@ cmd_tree() {
     [ "$problems" -eq 0 ] || exit 1
 
     check_refs "$tree"
-    warn_result "$tmp/files" "$manifest_sha"
+    warn_result "$tmp/final" "$manifest_sha"
     printf '%s\n' "$tree"
 }
 
@@ -144,46 +134,29 @@ mark_listed() {
     done
 }
 
-# build_copy <commit>: when the commit's root holds a justfile whose own recipes
-# include a public build, check the commit's files out twice under $tmp, through
-# a temporary index so neither the caller's index nor its worktree is read or
-# written: $tmp/orig, never touched, and $tmp/copy, where the build runs. Sets
-# built to 1 then, else 0 and makes no copy. dist_has_build is the one judge of
-# the justfile; the root listing only decides whether a copy is worth making.
+# build_copy <commit>: check the commit's files out twice under $tmp, through a
+# temporary index so neither the caller's index nor its worktree is read or
+# written: $tmp/copy, which dist_has_build judges and where the build runs, and,
+# only when the build exists, $tmp/orig, never touched. Sets built to 1 then,
+# else 0. dist_has_build is the one judge of the justfile and answers 1, with no
+# need of just, for a commit with none.
 build_copy() {
     local here
     built=0
     copy="$tmp/copy"
     orig="$tmp/orig"
-    root_has_justfile "$1" || return 0
     here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    [ -f "$here/dist-build.sh" ] || die "dist-build.sh is missing beside dist.sh; run just update-plugin-dev"
     # shellcheck source=dist-build.sh
     source "$here/dist-build.sh"
     # shellcheck disable=SC2034  # read by dist-build.sh's functions
     dist_prefix=dist
+    work="$tmp"
     checkout_commit "$1" "$copy"
     if dist_has_build "$copy"; then
         checkout_commit "$1" "$orig"
         dist_run_build "$copy"
         built=1
     fi
-}
-
-# root_has_justfile <commit>: exit 0 when the commit's root holds a file named
-# justfile or .justfile in any letter case, which is what just accepts.
-root_has_justfile() {
-    local entry found=1
-    git ls-tree --full-tree -z "$1" > "$tmp/root"
-    shopt -s nocasematch
-    while IFS= read -r -d '' entry; do
-        if [[ "${entry%%$'\t'*}" == *" blob "* ]] \
-            && [[ "${entry#*$'\t'}" == justfile || "${entry#*$'\t'}" == .justfile ]]; then
-            found=0
-        fi
-    done < "$tmp/root"
-    shopt -u nocasematch
-    return "$found"
 }
 
 # checkout_commit <commit> <dir>: <commit>'s files, its own attributes applied,
@@ -196,7 +169,6 @@ checkout_commit() {
     mkdir "$2"
     GIT_INDEX_FILE="$tmp/copy.index" git read-tree "$1"
     GIT_INDEX_FILE="$tmp/copy.index" git --work-tree="$2" checkout-index -a
-    rm -f "$tmp/copy.index"
 }
 
 # kept_by_build <mode> <path>: exit 0 when the built copy still holds, at <path>,
@@ -273,21 +245,18 @@ cmd_commit() {
     msg="dist v$version from $src"
     if [ $# -eq 4 ]; then
         parent="$(git rev-parse --verify --quiet "$4^{commit}")" || die "'$4' is not a commit"
-        GIT_AUTHOR_NAME="$an" GIT_AUTHOR_EMAIL="$ae" GIT_AUTHOR_DATE="$ad" \
-            GIT_COMMITTER_NAME="$cn" GIT_COMMITTER_EMAIL="$ce" GIT_COMMITTER_DATE="$cd" \
-            git commit-tree "$tree" -p "$parent" -m "$msg"
-    else
-        GIT_AUTHOR_NAME="$an" GIT_AUTHOR_EMAIL="$ae" GIT_AUTHOR_DATE="$ad" \
-            GIT_COMMITTER_NAME="$cn" GIT_COMMITTER_EMAIL="$ce" GIT_COMMITTER_DATE="$cd" \
-            git commit-tree "$tree" -m "$msg"
     fi
+    # shellcheck disable=SC2086  # the -p flag and its parent are two words
+    GIT_AUTHOR_NAME="$an" GIT_AUTHOR_EMAIL="$ae" GIT_AUTHOR_DATE="$ad" \
+        GIT_COMMITTER_NAME="$cn" GIT_COMMITTER_EMAIL="$ce" GIT_COMMITTER_DATE="$cd" \
+        git commit-tree "$tree" ${parent:+-p "$parent"} -m "$msg"
 }
 
 cmd_paths() {
     [ $# -eq 1 ] || [ $# -eq 2 ] || die "usage: dist.sh paths <root> [<dir>]"
     local root="$1" dir="${2:-$1}" p where
     where="$dir"
-    [ $# -eq 1 ] || where="the build of $root"
+    [ "$dir" = "$root" ] || where="the build of $root"
     [ -f "$root/dist.include" ] || exit 3
     make_tmp
     read_allowlist "$root/dist.include" "$tmp/listed"
@@ -380,16 +349,15 @@ warn() {
     printf 'dist: warning: %s; the plugin goes to directory review, it is not blocked\n' "$1" >&2
 }
 
-# warn_result <files> <manifest-sha>: the result tree's warnings. <files> is
-# NUL-delimited records of "sha TAB size TAB path".
+# warn_result <ls> <manifest-sha>: the result tree's warnings. <ls> holds the
+# NUL-delimited records of git ls-tree --full-tree -r -l -z.
 warn_result() {
-    local rec sha rest size path n=0 readme_sha="" license_root=0 words
+    local rec meta sha size path n=0 readme_sha="" license_root=0 words
     while IFS= read -r -d '' rec; do
         n=$((n + 1))
-        sha="${rec%%$'\t'*}"
-        rest="${rec#*$'\t'}"
-        size="${rest%%$'\t'*}"
-        path="${rest#*$'\t'}"
+        meta="${rec%%$'\t'*}"
+        path="${rec#*$'\t'}"
+        read -r _ _ sha size <<<"$meta"
         case "$path" in
             */*) ;;
             LICENSE*) license_root=1 ;;

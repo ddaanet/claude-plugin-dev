@@ -44,8 +44,8 @@ when a bullet and the tree disagree.
   opted in, it does nothing. With a root justfile whose `build` recipe is
   public, `tree` runs it in a copy of the commit and builds the tree from the
   commit's entries with the build's changes over them; it sources
-  `dist-build.sh` then. Its build runs `check-refs.sh --tree` on the tree it
-  built.
+  `dist-build.sh` beside it for that. Its build runs `check-refs.sh --tree` on
+  the tree it built.
 - `toolkit/check-refs.sh` — refuses broken Markdown references: a link, image or
   reference definition whose relative target is missing (outside the exempt
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root
@@ -93,6 +93,7 @@ when a bullet and the tree disagree.
   like every shipped file that starts with `#!`. Holds `list_ignored`, which
   lists the git-ignored paths of the repo and its initialised submodules for the
   copy's exclude list, and reads the `$work` scratch directory its caller sets;
+  `dist_source_excludes`, which writes the rsync excludes of a source tree;
   `dist_copy_worktree`, which copies a working tree minus ignored paths for a
   build to run in; and `dist_has_build` and `dist_run_build`, which tell whether
   a directory's own justfile has a public `build` recipe and run it there, with

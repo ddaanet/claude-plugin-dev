@@ -108,7 +108,6 @@ check_disk() {
     elif [ -f dist.include ]; then
         # A build runs in a copy before the list is read: a listed path may be
         # one only the build creates. Asked in the root, before any copy.
-        copy=""
         if dist_has_build "$root"; then
             copy="$tmp/copy"
             dist_copy_worktree "$root" "$copy"

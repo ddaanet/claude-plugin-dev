@@ -389,8 +389,8 @@ mk_repo
 probe() {
     # $1=dir: the answer inside an if, then the shell's own status
     rc=0
-    out="$(bash -c 'set -euo pipefail; dist_prefix=probe; source "$1"
-        if dist_has_build "$2"; then echo yes; else echo no; fi; echo reached' _ "$dist_build" "$1" \
+    out="$(bash -c 'set -euo pipefail; dist_prefix=probe; work="$3"; source "$1"
+        if dist_has_build "$2"; then echo yes; else echo no; fi; echo reached' _ "$dist_build" "$1" "$sandbox" \
         2>"$sandbox/stderr")" || rc=$?
     err="$(cat "$sandbox/stderr")"
 }
