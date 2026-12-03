@@ -117,14 +117,19 @@ Without the build, `precommit` would refuse both and the release would accept
 them. Tolerating missing files until the release was rejected: a typo would pass
 too. So on disk, with a `dist.include`, a public `build` and no `--shipped`, the
 script copies the working tree as `just dogfood` does, runs the build there and
-reads the result: the listed paths are validated in the copy, a generated file
-under one is read and is a target, and any other generated file is neither,
-since it never ships. A reference is named by its path in the plugin, never the
-copy's. The git listing that decides the files read is unchanged, and so is its
-environment: only the copy's own listing and the build unset the variables git
-exports in a hook, which `precommit` runs inside. Detection runs in the root
-before any copy, so a plugin with no `build` is never copied; a `justfile` that
-does not parse, or no `just`, is refused rather than read as "no build".
+takes the listed paths from the copy, both the Markdown it reads and the targets
+that exist. `precommit` judges what the release ships, so a file the build
+generated, changed or deleted under a listed path counts as the build left it: a
+placeholder link the build fills in passes, and a link it breaks is refused at
+the commit instead of at the release. Taking only the files git does not list
+from the copy would miss both. Everything else is read from the working tree,
+and what the build does outside the listed paths does not count, since it never
+ships. A reference is named by its path in the plugin, never the copy's. The git
+listing that decides the unlisted files read keeps its environment: only the
+copy's own listing and the build unset the variables git exports in a hook,
+which `precommit` runs inside. Detection runs in the root before any copy, so a
+plugin with no `build` is never copied; a `justfile` that does not parse, or no
+`just`, is refused rather than read as "no build".
 
 The cost is one build per `precommit`, cached or not, because the manual wires
 `check-refs` as a dependency that runs ahead of the gate's cache.

@@ -49,9 +49,10 @@ must not run, git's variables kept from the build, no scratch left, and
 `check-refs-{syntax,scan,shipped}-test.sh` (`check-refs.sh`: what a reference
 is, which files are read and exempt, `plans/` always skipped, and the shipped
 check), `check-refs-build-test.sh` (`check-refs.sh` with a `build` recipe: a
-listed path only the build creates, generated targets and files read, a failing
-build, no build for `--shipped` or a private recipe, no scratch left, and a real
-pre-commit hook in a repo with a submodule, under `git commit` and `-a`),
+listed path only the build creates, listed files read and targeted as the build
+left them, unlisted ones as the working tree has them, a failing build, no build
+for `--shipped` or a private recipe, no scratch left, and a real pre-commit hook
+in a repo with a submodule, under `git commit` and `-a`),
 `check-size-{scope,exempt,report}-test.sh` (`check-size.sh`: which files are
 counted (including `linguist-generated` files), the `size.exempt` refusals, and
 the report, caps and counts), `check-modes-test.sh` (`check-modes.sh`, run from

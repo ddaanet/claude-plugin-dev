@@ -4,9 +4,9 @@
 #
 # Scope: on disk, with a dist.include, a public build recipe and no --shipped,
 # the script builds in a scratch copy and judges references against the result:
-# a listed path only the build creates exists, a generated file under a listed
-# path is a target and is read, one outside is neither, a failing build is
-# refused, the caller's tree and the scratch directory are left as they were,
+# a listed path only the build creates exists, the listed paths are read and
+# are targets as the build left them (generated, changed or deleted), nothing the
+# build does outside them counts, a failing build is refused, the caller's tree and the scratch directory are left as they were,
 # and the run holds inside a real pre-commit hook of a repo with a submodule.
 # Without a build recipe, or with --shipped, no build runs.
 #
@@ -160,6 +160,61 @@ mk_plugin "    mkdir -p gen out" "    printf '# gen\\n' > gen/out.md" "    print
 run_check
 assert_eq "$rc" "0" "unlisted generated file: exit code"
 assert_eq "$err" "" "unlisted generated file: stderr"
+
+echo "=== a placeholder link the build fills in, in a committed listed file, passes ==="
+mk_plugin "    mkdir -p gen" "    printf '# gen\\n' > gen/out.md" \
+    "    sed 's|@GEN@|gen|' README.md > README.new" "    mv README.new README.md"
+put README.md '# fixture' '' '[gen](@GEN@/out.md)'
+git -C "$repo" commit -q -am placeholder
+run_check
+assert_eq "$rc" "0" "filled placeholder: exit code"
+assert_eq "$err" "" "filled placeholder: stderr"
+assert_contains "$out" "1 references from" "filled placeholder: the reference was counted once"
+expect_clean "filled placeholder"
+
+echo "=== a link the build breaks in a committed listed file is refused ==="
+mk_plugin "    mkdir -p gen" "    printf '# gen\\n' > gen/out.md" "    printf '[gone](nope.md)\\n' >> skills/demo/SKILL.md"
+run_check
+assert_eq "$rc" "1" "broken by the build: exit code"
+assert_eq "$err" "skills/demo/SKILL.md:2: nope.md — does not exist" "broken by the build: the one line, by its path in the plugin"
+expect_clean "broken by the build"
+
+echo "=== a listed file the build deletes is no longer a target ==="
+mk_plugin "    mkdir -p gen" "    printf '# gen\\n' > gen/out.md" "    rm skills/old.md"
+put skills/old.md '[gone](nope.md)'
+put README.md '# fixture' '' '[old](skills/old.md)'
+git -C "$repo" add -A
+git -C "$repo" commit -q -m old
+run_check
+assert_eq "$rc" "1" "deleted by the build: exit code"
+assert_eq "$err" "README.md:3: skills/old.md — does not exist" "deleted by the build: the link is refused, the file not read"
+
+echo "=== a committed generated file removed with rm and rebuilt passes ==="
+mk_plugin "    mkdir -p gen" "    printf '# gen\\n' > gen/out.md"
+put gen/out.md '# gen'
+put README.md '# fixture' '' '[gen](gen/out.md)'
+git -C "$repo" add -A
+git -C "$repo" commit -q -m generated
+rm "$repo/gen/out.md"
+run_check
+assert_eq "$rc" "0" "removed and rebuilt: exit code"
+assert_eq "$err" "" "removed and rebuilt: stderr"
+
+echo "=== what the build does to unlisted files does not count ==="
+mk_plugin "    mkdir -p gen" "    printf '# gen\\n' > gen/out.md" \
+    "    printf '[gone](nope.md)\\n' >> notes/a.md" "    rm notes/b.md"
+put notes/a.md '[b](b.md)'
+put notes/b.md '# b'
+git -C "$repo" add -A
+git -C "$repo" commit -q -m notes
+run_check
+assert_eq "$rc" "0" "unlisted files changed: exit code"
+assert_eq "$err" "" "unlisted files changed: stderr"
+put notes/a.md '[gone](nope.md)'
+put justfile "set quiet" "build:" "    mkdir -p gen" "    printf '# gen\\n' > gen/out.md" "    printf '# a\\n' > notes/a.md"
+run_check
+assert_eq "$rc" "1" "unlisted file repaired by the build: exit code"
+assert_eq "$err" "notes/a.md:1: nope.md — does not exist" "unlisted file repaired by the build: still refused"
 
 echo "=== a failing build is refused ==="
 mk_plugin "    mkdir -p gen" "    printf '# gen\\n' > gen/out.md" "    exit 7"

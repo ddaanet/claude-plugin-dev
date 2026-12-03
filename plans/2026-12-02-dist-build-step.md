@@ -79,9 +79,11 @@ review, and the Codex port would add about 16 more. The port waits on this.
 - **Checks see the built tree.** A listed path matching nothing, a symlink, a
   gitlink, the manifest, `check-refs --tree`, the warnings and
   `claude plugin validate --strict` all judge the result after the build.
-- **`check-refs` on disk** reads the Markdown files it reads today plus the
-  generated ones under a listed path, and a generated file under a listed path
-  counts as an existing target. Other generated files do not.
+- **`check-refs` on disk**, once a build ran, takes the paths `dist.include`
+  lists from the built copy, both the Markdown it reads and the targets that
+  exist: a file the build generated, changed or deleted there is judged as the
+  release would ship it. Everything else is read from the working tree, as
+  today, and what the build does outside the listed paths does not count.
 - **`just dogfood`** refuses a failed build before `dist/plugin/` is touched.
 - The size, frontmatter and mode checks still read source files only.
 

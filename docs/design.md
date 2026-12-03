@@ -211,9 +211,9 @@ present tense.
 - **Shipped stays shipped, with no exemption**: given a `dist.include`, a link
   from a shipped file must reach a shipped file git lists.
 - With a `dist.include` and a public `build` recipe, the run builds in a scratch
-  copy of the working tree first and judges references against the result: a
-  generated file under a listed path is read and counts as a target, any other
-  generated file does not. That is one build per `precommit`.
+  copy first and takes the listed paths from it, all else from the working tree,
+  so `precommit` judges what the release ships. That is one build per
+  `precommit`.
 - `release.just` gains a `check-refs` recipe that nothing depends on.
 
 ### The size check — [references/size-check.md](references/size-check.md)

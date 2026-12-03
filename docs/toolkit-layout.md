@@ -51,12 +51,12 @@ when a bullet and the tree disagree.
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root
   `plans/` is never read), and, given a `dist.include` or `--shipped`, one from
   a shipped file to an unshipped one. Reads every Markdown file on disk git does
-  not ignore, skipping `plugin-dev/`, root `plans/` and submodules, plus the
-  files a `build` recipe generates under a `dist.include` path, built in a copy
-  through `dist-build.sh`, which it sources. This repo's `precommit` runs it
-  with `--shipped toolkit`; consumers wire `precommit: check-refs`. Executable
-  on disk, which `tests/dist-tree-test.sh` pins. Its two awk programs, the
-  Markdown reader and the existence test over the git listing, live in
+  not ignore, skipping `plugin-dev/`, root `plans/` and submodules; with a
+  `build` recipe, the `dist.include` paths are taken from a copy built through
+  `dist-build.sh`, which it sources. This repo's `precommit` runs it with
+  `--shipped toolkit`; consumers wire `precommit: check-refs`. Executable on
+  disk, which `tests/dist-tree-test.sh` pins. Its two awk programs, the Markdown
+  reader and the existence test over the git listing, live in
   `toolkit/check-refs-parse.sh`, which it sources from its own directory.
 - `toolkit/check-size.sh` — refuses a file over the size cap: 20000 bytes as
   `wc -c` counts them, 10000 for a `SKILL.md` at any depth. Reads every file on
@@ -88,15 +88,16 @@ when a bullet and the tree disagree.
   the one reader of `size.exempt` and `refs.exempt`, and the scope rule both
   apply (`plugin-dev/` and root `plans/` as whole leading components).
   `dist.sh`'s `dist.include` reader stays its own.
-- `toolkit/dist-build.sh` — sourced by `dogfood.sh` on its `sync` path and by
-  `dist.sh tree`, from their own directory, executable like every shipped file
-  that starts with `#!`. Holds `list_ignored`, which lists the git-ignored paths
-  of the repo and its initialised submodules for the copy's exclude list, and
-  reads the `$work` scratch directory `dogfood.sh` sets; `dist_copy_worktree`,
-  which copies a working tree minus ignored paths for a build to run in; and
-  `dist_has_build` and `dist_run_build`, which tell whether a directory's own
-  justfile has a public `build` recipe and run it there, with the caller's
-  message prefix in `dist_prefix`. `pre-tool` and `session-start` never load it.
+- `toolkit/dist-build.sh` — sourced by `dogfood.sh` on its `sync` path, by
+  `dist.sh tree` and by `check-refs.sh`, from their own directory, executable
+  like every shipped file that starts with `#!`. Holds `list_ignored`, which
+  lists the git-ignored paths of the repo and its initialised submodules for the
+  copy's exclude list, and reads the `$work` scratch directory its caller sets;
+  `dist_copy_worktree`, which copies a working tree minus ignored paths for a
+  build to run in; and `dist_has_build` and `dist_run_build`, which tell whether
+  a directory's own justfile has a public `build` recipe and run it there, with
+  the caller's message prefix in `dist_prefix`. `pre-tool` and `session-start`
+  never load it.
 - `toolkit/dogfood.sh` — the dogfood launcher's one script, with three
   subcommands. `sync` mirrors the plugin tree, minus git-ignored paths and every
   `.git`, into `dist/plugin/`, the copy the session loads, built in a scratch
