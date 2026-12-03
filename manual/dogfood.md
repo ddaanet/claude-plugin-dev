@@ -150,7 +150,11 @@ version-guard:
 
 - **Copy guard** — `PreToolUse` on `Write|Edit|NotebookEdit`. Refuses an edit
   into `dist/plugin/`, a spelling through a symlink included, and gives the
-  agent the source path to edit instead. A Bash write into the copy passes it,
+  agent the source path to edit instead. When git ignores that path in the root,
+  or the file is in the copy and not in the root, the plugin's `build` recipe
+  generates the file or its source was removed: the agent is told the path is
+  not its source and the edit belongs in what the recipe generates it from,
+  since an edit made at that path is lost. A Bash write into the copy passes it,
   and the next sync overwrites or deletes that write.
 - **Session check** — `SessionStart`. Silent when the session loads the copy and
   the copy is a directory; otherwise it prints one of four warnings:
