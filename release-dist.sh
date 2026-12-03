@@ -62,8 +62,6 @@ prepare_dist() {
     # through dist_refused. A failed read of origin is not one: it keeps the
     # commit and the tag and names the resume.
     local tip dist_tree
-    dist_commit=""
-    dist_landed=0
     tip=$(ls_remote_sha . refs/heads/dist)
     if [ -n "$tip" ]; then
         git cat-file -e "$tip" 2>/dev/null \
@@ -87,13 +85,8 @@ prepare_dist() {
     bash "$here/dist.sh" validate "$dist_tree" \
         || dist_refused "the dist tree for $tag failed claude plugin validate --strict (see output above)"
     # Dates come from $release_commit and the parent is the branch tip.
-    if [ -n "$tip" ]; then
-        dist_commit=$(bash "$here/dist.sh" commit "$release_commit" "$dist_tree" "$V" "$tip") \
-            || dist_refused "dist.sh could not build the dist commit for $tag"
-    else
-        dist_commit=$(bash "$here/dist.sh" commit "$release_commit" "$dist_tree" "$V") \
-            || dist_refused "dist.sh could not build the dist commit for $tag"
-    fi
+    dist_commit=$(bash "$here/dist.sh" commit "$release_commit" "$dist_tree" "$V" ${tip:+"$tip"}) \
+        || dist_refused "dist.sh could not build the dist commit for $tag"
 }
 
 dist_refused() {
@@ -146,24 +139,24 @@ push_dist() {
     # before create_github_release, so the marketplace never names a ref that is
     # not on origin. The branch and the tag are separate pushes, and the tag push
     # names dist-v$V: the release-dist suite's kill points match on both.
-    local dist_sha="$dist_commit" dist_tag remote_dist local_dist
+    local dist_tag remote_dist local_dist
     dist_tag="dist-v$V"
 
     # Probed before anything is pushed: a dist-v$V at a sha this run would not
     # publish is refused, and never moved. Local first, then origin.
     local_dist=$(git rev-parse -q --verify "refs/tags/$dist_tag^{commit}") || local_dist=""
     remote_dist=$(ls_remote_sha . "refs/tags/$dist_tag")
-    if [ -n "$local_dist" ] && [ "$local_dist" != "$dist_sha" ]; then
-        die "local $dist_tag points at $local_dist, not $dist_sha — refusing to move it"
+    if [ -n "$local_dist" ] && [ "$local_dist" != "$dist_commit" ]; then
+        die "local $dist_tag points at $local_dist, not $dist_commit — refusing to move it"
     fi
-    if [ -n "$remote_dist" ] && [ "$remote_dist" != "$dist_sha" ]; then
-        die "$dist_tag on origin points at $remote_dist, not $dist_sha — refusing to move a published tag"
+    if [ -n "$remote_dist" ] && [ "$remote_dist" != "$dist_commit" ]; then
+        die "$dist_tag on origin points at $remote_dist, not $dist_commit — refusing to move a published tag"
     fi
 
     if [ "$dist_landed" = 1 ]; then
         note "dist: already pushed"
     else
-        git push origin "$dist_sha:refs/heads/dist" || {
+        git push origin "$dist_commit:refs/heads/dist" || {
             printf 'hint: the release commit and tag %s are on origin; dist was not pushed.\n' "$tag" >&2
             # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
             printf '      clear what the push reported above, then run `just resume-release`.\n' >&2
@@ -174,7 +167,7 @@ push_dist() {
     fi
 
     if [ -z "$local_dist" ]; then
-        git tag "$dist_tag" "$dist_sha"
+        git tag "$dist_tag" "$dist_commit"
     fi
     if [ -n "$remote_dist" ]; then
         # A tag created locally here is a local repair, and counts as an action.
@@ -185,7 +178,7 @@ push_dist() {
         return
     fi
     git push origin "$dist_tag" || {
-        printf 'hint: dist is on origin at %s; the dist tag was not pushed.\n' "$dist_sha" >&2
+        printf 'hint: dist is on origin at %s; the dist tag was not pushed.\n' "$dist_commit" >&2
         # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
         printf '      clear what the push reported above, then run `just resume-release`.\n' >&2
         die "push of $dist_tag failed"
