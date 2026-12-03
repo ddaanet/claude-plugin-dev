@@ -1,9 +1,12 @@
 ## Current task
 
-Release the toolkit as 0.19.0. All six tasks of
-`plans/2026-12-02-dist-build-step.md` are implemented and their per-commit
-review loops closed on lows only, which were declined. My human partner was told
-the release was next and waiting for their go, and answered to continue. The
-bump is minor, because the migration note is named for 0.19.0.
+Toolkit 0.19.0 gives a plugin with a dist.include a build step, and the handoff
+plugin's Codex port was waiting for its dist tag, dist-v0.19.0. What is left
+here is to tell that repository what adopting it takes. Its `sync-checkpoint`
+recipe cannot become `build` unchanged: it finds its targets by globbing the
+committed copies, which adoption removes, and the plugin's `dist.include` does
+not list `agent-plugin`.
 
-First action: load `edify:release` and start it on `dev` against `main`.
+First action: check both claims against the handoff repository as it stands,
+read-only, then propose to my human partner the text of a note for its `inbox/`,
+and write it there only once they agree.
