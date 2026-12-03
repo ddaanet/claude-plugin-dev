@@ -42,9 +42,11 @@
 #
 # With a dist.include, no --shipped and a public `build` recipe in the root
 # justfile, the working tree is first copied to a scratch directory (what
-# dogfood.sh copies) and built there; a file the build generates under a listed
-# path is read and is an existing target, any other generated file is neither.
-# The scratch directory goes on every exit.
+# dogfood.sh copies) and built there. The listed paths are then taken from that
+# copy, the Markdown read and the targets that exist alike, so a file the build
+# generated, changed or deleted there is judged as the release ships it. The rest
+# comes from the working tree, whatever the build did to it. The scratch
+# directory goes on every exit.
 #
 # Every offending reference is one line on stderr, `docs/a.md:12: target —
 # reason`, and the exit is 1. A pass prints one line naming the checks that ran
@@ -125,16 +127,19 @@ check_disk() {
     # directory holding such a file, or it lies inside a listed directory (a
     # submodule, a nested repo), where the disk decides. So an ignored target
     # is refused, an untracked one the author is about to add is not, and the
-    # match is exact-case on a case-folding filesystem too.
+    # match is exact-case on a case-folding filesystem too. After a build the
+    # listing serves the unlisted paths only, and the copy the listed ones.
     git ls-files -z -co --exclude-standard > "$tmp/files"
     : > "$tmp/members"
     : > "$tmp/dirs"
     : > "$tmp/refs"
     names=()
-    scan_listing "$tmp/files" ""
-    if [ -n "$copy" ]; then
-        list_generated "$copy"
-        scan_listing "$tmp/generated" "$copy/"
+    if [ -z "$copy" ]; then
+        scan_listing "$tmp/files" ""
+    else
+        scan_listing "$tmp/files" "" 0
+        find "$copy" ! -type d -print0 | LC_ALL=C sort -z > "$tmp/built"
+        scan_listing "$tmp/built" "$copy/" 1
     fi
 
     classify "$tmp/members" "$tmp/dirs" "$tmp/refs" > "$tmp/classified"
@@ -170,13 +175,19 @@ check_disk() {
         "$refs" "$files" "$skipped" "$shipped_line"
 }
 
-# scan_listing <list> <base>: reads the NUL-delimited paths of <list>, each
-# found at <base><path> on disk and named by <path> alone, so a generated file
-# is reported by its path in the plugin, never in the scratch copy. Appends to
-# the files check_disk classifies from and counts, which it shares with it.
+# scan_listing <list> <base> [<side>]: reads the NUL-delimited paths of <list>,
+# each found at <base><path> on disk and named by <path> alone, with or without
+# <base> in the list, so a built file is reported by its path in the plugin,
+# never in the scratch copy. <side> keeps the shipped paths only (1) or the
+# others only (0). Appends to the files check_disk classifies from and counts,
+# which it shares with it.
 scan_listing() {
-    local list="$1" base="$2" f
+    local list="$1" base="$2" side="${3:-}" f
     while IFS= read -r -d '' f; do
+        f="${f#"$base"}"
+        in_shipped=0
+        if [ "$have_shipped" -eq 1 ] && is_shipped "$f"; then in_shipped=1; fi
+        [ -z "$side" ] || [ "$in_shipped" -eq "$side" ] || continue
         if [ -d "$base$f" ] && [ ! -L "$base$f" ]; then
             printf '%s\n' "${f%/}" >> "$tmp/dirs"
             continue
@@ -190,8 +201,6 @@ scan_listing() {
         esac
         # Not a regular file: a tracked file deleted from disk.
         [ -f "$base$f" ] || continue
-        in_shipped=0
-        if [ "$have_shipped" -eq 1 ] && is_shipped "$f"; then in_shipped=1; fi
         is_exempt=0
         if under_any "$f" ${exempt[@]+"${exempt[@]}"}; then is_exempt=1; fi
         if [ "$is_exempt" -eq 1 ]; then
@@ -207,24 +216,6 @@ scan_listing() {
             | sed "s/^/$idx	$in_shipped	$is_exempt	/" >> "$tmp/refs"
         idx=$((idx + 1))
     done < "$list"
-
-}
-
-# list_generated <copy>: writes to $tmp/generated, NUL-delimited, the files of
-# the built copy under a listed path that git does not list: the generated
-# ones. A listed path is read from the copy, so a file outside every listed path
-# is never seen, and a file already in the listing is read from disk as before.
-# The listing is compared one path to a line, so a path holding a newline is
-# not told apart; none is a Markdown file a reference could name.
-list_generated() {
-    local p
-    tr '\0' '\n' < "$tmp/files" > "$tmp/listed.lines"
-    : > "$tmp/found"
-    for p in "${shipped[@]}"; do
-        (cd "$1" && find "$p" \( -type f -o -type l \) -print0) >> "$tmp/found"
-    done
-    tr '\0' '\n' < "$tmp/found" | sed 's|^\./||' \
-        | grep -vxFf "$tmp/listed.lines" | tr '\n' '\0' > "$tmp/generated" || [ $? -eq 1 ]
 }
 
 # check_tree <tree>: the shipped check over a built tree, where every file is

@@ -35,10 +35,10 @@ dotfiles).
 - **`check-refs.sh`** — refuses a Markdown link whose target is missing, and,
   with a `dist.include`, one from a shipped file to an unshipped one. Run from
   `precommit`, where a `build` recipe runs in a copy first; the dist build runs
-  it again on the tree it builds. Its parser lives in `check-refs-parse.sh`
-  beside it, which it sources, as it does `exempt-list.sh`, the reader of its
-  exempt list that `check-size.sh` shares. See
-  [Reference check](#reference-check).
+  it again on the tree it builds. It sources three files beside it:
+  `check-refs-parse.sh`, its parser; `exempt-list.sh`, the reader of its exempt
+  list that `check-size.sh` shares; and `dist-build.sh`, which makes that copy
+  and runs the build. See [Reference check](#reference-check).
 - **`check-version.sh`** — compares `plugin.json`'s version against the plugin's
   `marketplace.json` entry. Exposed as `just check-version` and run as a
   `release` pre-flight, so a release refuses to start on top of a previous one
