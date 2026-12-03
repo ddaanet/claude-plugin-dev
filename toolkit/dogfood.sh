@@ -179,9 +179,17 @@ dist_path() {
 # 2 on a usage or system error, and exit 2 from a PreToolUse hook blocks the
 # tool call. With no jq on PATH the guard stands down in silence rather than
 # fail every edit of the session; the session-start warning is where a missing
-# jq is reported.
+# jq is reported. <root>/<rel> is no editable source when git ignores it in
+# <root>, or when the file is in the copy and not in <root>: the plugin's build
+# recipe generates it, or its source was removed since the copy was made. The
+# additionalContext then says so, names no source and no command, and points the
+# edit at what the recipe generates the file from. Every other denial, a Write
+# of a new file in neither tree included, keeps the source text. The ignore
+# probe is git check-ignore on ./<rel>, the prefix keeping a leading ":" from
+# reading as pathspec magic; a tracked file is never ignored, and a git error
+# counts as not ignored.
 pre_tool() {
-    local root path physical rel copy="dist/plugin"
+    local root path physical rel copy="dist/plugin" ctx
     command -v jq >/dev/null || exit 0
     root="$(root_dir && printf x)"
     root="${root%x}"
@@ -202,12 +210,20 @@ pre_tool() {
         *) exit 0 ;;
     esac
     rel="${physical#"$root/$copy/"}"
-    jq -nc --arg path "$path" --arg src "$root/$rel" --arg copy "$copy" '{
+    ctx="source"
+    if git -C "$root" check-ignore -q -- "./$rel" 2>/dev/null; then
+        ctx="generated"
+    elif [[ -e "$physical" && ! -e "$root/$rel" && ! -L "$root/$rel" ]]; then
+        ctx="generated"
+    fi
+    jq -nc --arg path "$path" --arg src "$root/$rel" --arg copy "$copy" --arg ctx "$ctx" '{
         hookSpecificOutput: {
             hookEventName: "PreToolUse",
             permissionDecision: "deny",
             permissionDecisionReason: ($path + " is in " + $copy + "/, the generated copy of this plugin. Edits to the copy are refused."),
-            additionalContext: ("The source of " + $path + " is " + $src + ". Make the edit there.")
+            additionalContext: (if $ctx == "generated"
+                then $path + " is in the generated copy, and " + $src + " is not its source: the build recipe of the plugin generates the file, or its source was removed since the copy was made. The edit belongs in what the recipe generates it from."
+                else "The source of " + $path + " is " + $src + ". Make the edit there." end)
         },
         systemMessage: ("dogfood: blocked an edit into " + $copy + "/ — the generated copy")
     }' || exit 1

@@ -327,6 +327,72 @@ run_dogfood sync
 run_pre_tool Edit file_path "$consumer/dist/plugin/skills/demo/SKILL.md"
 assert_denied "pre-tool denies an edit into the copy of a root ending in a newline" "$consumer"
 
+# assert_no_source <label> <path> <src>: the last pre-tool run denied <path> and
+# said that <src> is not its source, with no way past the refusal.
+assert_no_source() {
+    local label="$1"
+    assert_eq "$rc" "0" "$label exit code"
+    assert_eq "$err" "" "$label prints nothing on stderr"
+    jq_holds "$label: permissionDecision" '.hookSpecificOutput.permissionDecision == "deny"'
+    # shellcheck disable=SC2016  # $p and $s are jq variables bound by --arg
+    jq_holds "$label: additionalContext names the path and denies the source" \
+        '.hookSpecificOutput.additionalContext | type == "string" and contains($p) and contains($s + " is not its source") and contains("build recipe") and (contains("Make the edit there") | not) and (contains("sync") | not)' \
+        --arg p "$2" --arg s "$3"
+}
+
+# assert_has_source <label> <path> <src>: the last pre-tool run denied <path>
+# with the text that names <src> as the place to edit.
+assert_has_source() {
+    local label="$1"
+    assert_eq "$rc" "0" "$label exit code"
+    assert_eq "$err" "" "$label prints nothing on stderr"
+    # shellcheck disable=SC2016  # $p and $s are jq variables bound by --arg
+    jq_holds "$label: additionalContext is the source text" \
+        '.hookSpecificOutput.additionalContext == "The source of " + $p + " is " + $s + ". Make the edit there."' \
+        --arg p "$2" --arg s "$3"
+}
+
+echo "=== pre-tool says a generated file has no source when the root lacks it ==="
+make_consumer
+run_dogfood sync
+root="$(cd "$consumer" && pwd -P)"
+printf 'built\n' > "$consumer/dist/plugin/generated.md"
+run_pre_tool Edit file_path "$root/dist/plugin/generated.md"
+assert_no_source "pre-tool: a file in the copy and not in the root" \
+    "$root/dist/plugin/generated.md" "$root/generated.md"
+
+echo "=== pre-tool says a generated file has no source when the root twin is ignored ==="
+make_consumer
+printf '/leftover.md\n/dist/plugin/\n' > "$consumer/.gitignore"
+commit_all
+run_dogfood sync
+root="$(cd "$consumer" && pwd -P)"
+printf 'built\n' > "$consumer/dist/plugin/leftover.md"
+printf 'local build\n' > "$consumer/leftover.md"
+run_pre_tool Edit file_path "$root/dist/plugin/leftover.md"
+assert_no_source "pre-tool: a file in the copy whose root twin is ignored" \
+    "$root/dist/plugin/leftover.md" "$root/leftover.md"
+
+echo "=== pre-tool keeps the source text for a tracked file an ignore rule matches ==="
+make_consumer
+printf '*.md\n/dist/plugin/\n' > "$consumer/.gitignore"
+git -C "$consumer" add -f skills/demo/SKILL.md .gitignore
+commit_all
+run_dogfood sync
+root="$(cd "$consumer" && pwd -P)"
+printf 'copy\n' > "$consumer/dist/plugin/skills/demo/SKILL.md"
+run_pre_tool Edit file_path "$root/dist/plugin/skills/demo/SKILL.md"
+assert_has_source "pre-tool: a tracked file that matches an ignore rule" \
+    "$root/dist/plugin/skills/demo/SKILL.md" "$root/skills/demo/SKILL.md"
+
+echo "=== pre-tool keeps the source text for a new file in neither tree ==="
+make_consumer
+run_dogfood sync
+root="$(cd "$consumer" && pwd -P)"
+run_pre_tool Write file_path "$root/dist/plugin/skills/new/SKILL.md"
+assert_has_source "pre-tool: a new file in neither tree" \
+    "$root/dist/plugin/skills/new/SKILL.md" "$root/skills/new/SKILL.md"
+
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
     exit 1

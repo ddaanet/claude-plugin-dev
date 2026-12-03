@@ -66,7 +66,14 @@ The deny splits three ways, on stdout with exit 0 like the version-guard's (see
   no way past the refusal, a sync included: a mid-session sync is a promotion
   nobody asked for.
 - `additionalContext` names the source path to edit instead. It arrives apart
-  from the tool result, so it names the denied path too.
+  from the tool result, so it names the denied path too. When git ignores
+  `<root>/<rel>` or the file is in the copy and not in the root, the plugin's
+  `build` recipe generates the file (or its source was removed since the copy
+  was made), so that path is no source: an edit made there is lost, since the
+  scratch copy leaves ignored paths out and the build writes its own. The text
+  then says so and points at what the recipe generates the file from, with no
+  command. A tracked file keeps the source text even when an ignore rule matches
+  it, and so does a new file in neither tree.
 - `systemMessage` is one line for the human.
 
 **Rejected: an `updatedInput` rewrite to the source path.** It would land the
