@@ -114,23 +114,27 @@ still applies. A submodule is an empty directory, and there is no `.git`. The
 build runs in one copy with `just build`, no arguments. The variables git names
 as repository-local are unset for it, and `GIT_LITERAL_PATHSPECS` too: inside a
 pre-commit hook an inherited `GIT_INDEX_FILE` would send a git command in the
-build to the real repository. Its stdout goes to stderr, since this command's
-stdout is a sha. A non-zero exit refuses.
+build to the real repository. `GIT_CEILING_DIRECTORIES` names the copy's parent,
+since a `TMPDIR` inside the plugin's worktree would otherwise let git walk up
+from the copy into the caller's `.git`. The build's stdout goes to stderr, since
+this command's stdout is a sha. A non-zero exit refuses.
 
 Only paths listed in `dist.include`, read from the commit before the build runs,
 are taken, so a build that edits the list changes nothing. The result is the
-commit's entries with the build's changes over them. The second copy, never
-built in, shows what the build changed: a file whose bytes and execute bit equal
-their twin there keeps the commit's blob and mode, a file the build added or
-changed is stored as the bytes it wrote (`git hash-object -w --no-filters`,
-taken even when git ignores it), and one it deleted is dropped. Re-adding the
-whole copy would give neither a stable sha nor the gitlink check: attributes
-such as `eol=crlf` rewrite blobs nobody touched, and an empty submodule
-directory vanishes. A build that writes nothing therefore yields the tree of the
-commit without the recipe. A symlink, a gitlink, or anything that is not a file
-or a directory under a listed path is refused by name, whoever made it. Every
-check after it, including "matches nothing in <commit>", the manifest,
-`check-refs --tree` and the warnings, judges the result.
+commit's entries with the build's changes over them. The execute bit is read
+from the file's mode, not `[ -x ]`, which is false for every file on a noexec
+`TMPDIR`. The second copy, never built in, shows what the build changed: a file
+whose bytes and execute bit equal their twin there keeps the commit's blob and
+mode, a file the build added or changed is stored as the bytes it wrote
+(`git hash-object -w --no-filters`, taken even when git ignores it), and one it
+deleted is dropped. Re-adding the whole copy would give neither a stable sha nor
+the gitlink check: attributes such as `eol=crlf` rewrite blobs nobody touched,
+and an empty submodule directory vanishes. A build that writes nothing therefore
+yields the tree of the commit without the recipe. A symlink, a gitlink, or
+anything that is not a file or a directory under a listed path is refused by
+name, whoever made it. Every check after it, including "matches nothing in
+<commit>", the manifest, `check-refs --tree` and the warnings, judges the
+result.
 
 The build has no git history and nothing git ignores, such as `.venv`, and
 `just` evaluates top-level assignments when it runs a recipe, so a justfile with

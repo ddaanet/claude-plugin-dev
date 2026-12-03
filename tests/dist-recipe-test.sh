@@ -432,6 +432,52 @@ assert_eq "$(cat "$sandbox/stdout")" "" "dist_run_build: stdout stays empty"
 assert_contains "$(cat "$sandbox/stderr")" "hi" "dist_run_build: its stdout went to stderr"
 assert_contains "$(cat "$sandbox/stderr")" "probe: " "dist_run_build: the caller's prefix"
 
+echo "=== a relative TMPDIR gives the tree of the default one ==="
+mk_repo
+set_build 'printf gen > skills/demo/gen.md'
+commit_fixture
+run_dist tree "$src"
+default_tree="$out"
+mkdir "$repo/rel"
+extra_env=("TMPDIR=rel")
+run_dist tree "$src"
+assert_eq "$rc" "0" "relative TMPDIR: exit code"
+assert_eq "$out" "$default_tree" "relative TMPDIR: the tree has the generated files"
+
+echo "=== a git command in the build finds no repository, TMPDIR inside the worktree ==="
+mk_repo
+printf 'inside/\n' > "$repo/.gitignore"
+set_build "if git rev-parse --show-toplevel >/dev/null 2>&1; then touch \"$ran\"; fi"
+commit_fixture
+mkdir "$repo/inside"
+extra_env=("TMPDIR=$repo/inside")
+run_dist tree "$src"
+assert_eq "$rc" "0" "ceiling: exit code"
+assert_absent "$ran" "ceiling: the build found the caller's repository"
+
+echo "=== the execute bit survives a noexec TMPDIR ==="
+noexec_dir=""
+for d in /run/lock /dev/shm; do
+    if [ -d "$d" ] && [ -w "$d" ] && mount | grep -E " on $d .*[(,]noexec[,)]" >/dev/null; then
+        noexec_dir="$d"
+        break
+    fi
+done
+if [ -z "$noexec_dir" ]; then
+    echo "SKIP: no writable noexec mount (/run/lock, /dev/shm) to test the execute bit on"
+else
+    mk_repo
+    set_build 'mkdir -p bin' "printf '#!/bin/sh\\n' > bin/tool && chmod 755 bin/tool"
+    set_include .claude-plugin skills README.md LICENSE bin
+    commit_fixture
+    noexec_tmp="$(mktemp -d "$noexec_dir/dist-recipe.XXXXXX")"
+    sandboxes+=("$noexec_tmp")
+    extra_env=("TMPDIR=$noexec_tmp")
+    run_dist tree "$src"
+    assert_eq "$rc" "0" "noexec: exit code"
+    assert_eq "$(mode_of "$out" bin/tool)" "100755" "noexec: the execute bit is kept"
+fi
+
 if [[ "$failures" -ne 0 ]]; then
     printf '\n%d assertion(s) failed\n' "$failures" >&2
     exit 1

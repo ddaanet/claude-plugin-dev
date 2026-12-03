@@ -190,7 +190,7 @@ kept_by_build() {
 # stored as the bytes it holds, no attribute applied, and its entry follows the
 # commit's in $tmp/info, where the later record for a path wins.
 overlay_build() {
-    local f path sha x ox
+    local f path sha x
     find "$copy" ! -type d -print0 | LC_ALL=C sort -z > "$tmp/after"
     while IFS= read -r -d '' f; do
         path="${f#"$copy"/}"
@@ -203,17 +203,25 @@ overlay_build() {
             problem "$path is neither a file nor a directory in the build of $1; it cannot ship in the dist tree"
             continue
         fi
-        x=100644
-        [ ! -x "$f" ] || x=100755
-        ox=100644
-        [ ! -x "$orig/$path" ] || ox=100755
-        if [ -f "$orig/$path" ] && [ ! -L "$orig/$path" ] && [ "$ox" = "$x" ] \
-            && cmp -s "$orig/$path" "$f"; then
+        x="$(file_mode "$f")"
+        if [ -f "$orig/$path" ] && [ ! -L "$orig/$path" ] && cmp -s "$orig/$path" "$f" \
+            && [ "$(file_mode "$orig/$path")" = "$x" ]; then
             continue
         fi
         sha="$(git hash-object -w --no-filters -- "$f")"
         printf '%s %s\t%s\0' "$x" "$sha" "$path" >> "$tmp/info"
     done < "$tmp/after"
+}
+
+# file_mode <file>: 100755 when the owner's execute bit is set in <file>'s mode,
+# else 100644. Read from the mode, never `[ -x ]`: that asks the kernel whether
+# the file can run, which is false for every file on a noexec mount.
+file_mode() {
+    if [ -n "$(find "$1" -prune -perm -100)" ]; then
+        printf '100755'
+    else
+        printf '100644'
+    fi
 }
 
 cmd_validate() {
@@ -295,8 +303,11 @@ problem() {
     problems=$((problems + 1))
 }
 
+# make_tmp: sets tmp to a new scratch directory, as an absolute path: git is
+# handed paths under it with --work-tree, which a relative TMPDIR would break.
 make_tmp() {
     tmp="$(mktemp -d "${TMPDIR:-/tmp}/dist.XXXXXX")"
+    tmp="$(cd "$tmp" && pwd -P)"
     trap 'rm -rf "$tmp"' EXIT
 }
 

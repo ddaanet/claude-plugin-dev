@@ -117,9 +117,11 @@ dist_has_build() {
 # dist_run_build <dir>: run `just build`, no arguments, in <dir>, against <dir>'s
 # own justfile. The build's stdout goes to stderr: the caller's stdout carries a
 # sha. The variables git names as repository-local are unset for it, and
-# GIT_LITERAL_PATHSPECS too, so a git command in the build cannot reach the
-# repository the caller runs in. A build that fails is refused: a $dist_prefix:
-# line on stderr and an explicit exit 1 of the calling shell.
+# GIT_LITERAL_PATHSPECS too, and GIT_CEILING_DIRECTORIES names the physical
+# path of <dir>'s parent, so a git command in the build neither inherits the
+# caller's repository nor walks up from <dir> into one holding it. A build that
+# fails is refused: a $dist_prefix: line on stderr and an explicit exit 1 of the
+# calling shell.
 dist_run_build() {
     local dir="$1" rc=0
     dist_justfile "$dir"
@@ -127,7 +129,10 @@ dist_run_build() {
     (
         # shellcheck disable=SC2046  # word-splitting is the point: a var-name list
         unset $(git rev-parse --local-env-vars) GIT_QUARANTINE_PATH GIT_LITERAL_PATHSPECS
-        cd "$dir" && exec just --justfile "$dist_jf" --working-directory "$dir" build
+        cd "$dir" || exit 1
+        GIT_CEILING_DIRECTORIES="$(cd .. && pwd -P)"
+        export GIT_CEILING_DIRECTORIES
+        exec just --justfile "$dist_jf" --working-directory "$dir" build
     ) 1>&2 || rc=$?
     if [ "$rc" -ne 0 ]; then
         printf '%s: the build (just build) failed with status %s; nothing was built\n' "$dist_prefix" "$rc" >&2
