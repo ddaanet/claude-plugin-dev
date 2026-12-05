@@ -276,6 +276,8 @@ if ! chmod_scenario "release: refuses when the marketplace directory isn't writa
     assert_contains "$out" "excludedCommands" "read-only marketplace dir message names the exclusion route"
     assert_contains "$out" "just resume-release" "read-only marketplace dir message names the resume-release entry"
     assert_not_contains "$out" "dangerouslyDisableSandbox" "read-only marketplace dir message does not name the denied bypass flag"
+    assert_contains "$out" "cd <repository root> && just release" "read-only marketplace dir message gives the cd-prefixed form"
+    assert_not_contains "$out" "no 'cd ... &&' prefix" "read-only marketplace dir message no longer forbids the cd prefix"
     assert_contains "$out" "/add-dir $marketplace" "read-only marketplace dir message names the add-dir escape"
     assert_eq "$(jq -r .version "$plugin/.claude-plugin/plugin.json")" "1.2.3" "read-only marketplace dir left manifest untouched"
     assert_eq "$(git -C "$plugin" rev-parse --verify -q refs/tags/v1.2.4 >/dev/null && echo yes || echo no)" \
