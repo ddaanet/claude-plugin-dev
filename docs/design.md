@@ -173,6 +173,8 @@ present tense.
 - The tree is built with plumbing from the release commit.
 - Validation runs in the pre-flight on `HEAD`, and again on the release commit
   before anything is pushed; a failure there undoes the release commit and tag.
+- A plugin's `dist.validate-allow` names, by exact path, the warnings validation
+  accepts, read from the commit validated.
 - A `just build` recipe, when the plugin has a `dist.include` and a public one,
   runs in a copy of the commit's files with no `.git`; the tree is the commit's
   entries with the build's additions, changes and deletions under the listed

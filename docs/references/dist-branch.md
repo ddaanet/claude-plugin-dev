@@ -157,6 +157,25 @@ publishes that result without building again. Validating inside `push_dist`,
 after `main` and the tag are public, would leave a failure that neither a resume
 nor another release can clear.
 
+`--strict` fails on warnings the runtime tolerates, and some describe a venue a
+plugin does not publish to: a plugin shipping `bin/` draws "claude.ai refuses a
+plugin with files in its bin/ folder", which Claude Code loads regardless. A
+root `dist.validate-allow`, beside `dist.include` and never shipped, lists the
+paths of the warnings a plugin accepts. It is read from the commit validated,
+`HEAD` in the pre-flight and the release commit in `prepare_dist`, because the
+extracted tree holds no root files and a resume may run with `HEAD` past the
+release commit. With the file, `dist.sh validate` reads
+`claude plugin validate --strict --json` with `jq` and passes a failure whose
+report holds no error and at least one warning, each under a listed path,
+printing each one it accepts; without it, the plain `--strict` run is unchanged
+and `jq` is not needed. Matching is on the warning's path alone, exact, because
+the message wording changes across Claude Code versions and its `code` is null.
+The list is per plugin rather than toolkit-wide, so a plugin that does publish
+to claude.ai still sees the warning fail its release. An entry matching no
+warning passes and is printed as stale: a later Claude Code may drop or rename a
+warning's path, and the leftover entry must not block a release. The residual: a
+second, different warning under an allowed path is accepted too.
+
 A refused tree, a failed validation or a dist commit that cannot be made, in
 release mode with `HEAD` still at the release commit, puts the repository back
 as it was before the bump, so the same command runs again, gate included: the

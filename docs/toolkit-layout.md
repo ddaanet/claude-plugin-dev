@@ -45,7 +45,8 @@ when a bullet and the tree disagree.
   public, `tree` runs it in a copy of the commit and builds the tree from the
   commit's entries with the build's changes over them; it sources
   `dist-build.sh` beside it for that. Its build runs `check-refs.sh --tree` on
-  the tree it built.
+  the tree it built. `validate`, given the source commit, accepts the warnings
+  that commit's `dist.validate-allow` lists, reading the report with `jq`.
 - `toolkit/check-refs.sh` — refuses broken Markdown references: a link, image or
   reference definition whose relative target is missing (outside the exempt
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root

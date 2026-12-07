@@ -19,9 +19,11 @@ the `dist` branch), `release-dist-prepush-test.sh` (the build-and-validate step
 before the first push: a validation that fails on the release commit, a refused
 tree or a failed dist commit undoes the commit and tag, from `main`, `dev` and
 on a first release; a resume undoes nothing; a landed `dist` validates nothing),
-`release-manifests{,-bump}-test.sh` (`release.manifests`: the check's refusals;
-the extras bumped with the manifest, rolled back with it, and resume on a tag
-over mismatched ones),
+`release-dist-allow-test.sh` (`dist.validate-allow` honoured at both
+validations, read from `HEAD` in the pre-flight and from the release commit on a
+resume whose `HEAD` added or removed it), `release-manifests{,-bump}-test.sh`
+(`release.manifests`: the check's refusals; the extras bumped with the manifest,
+rolled back with it, and resume on a tag over mismatched ones),
 `self-release-{publish,refusal,branch,amend,handoff}-test.sh` (`-branch`:
 releasing from `dev`; `-amend`: an amended release commit; `-handoff`: the
 handoff files the release commit takes, as `release-handoff`),
@@ -40,6 +42,10 @@ wiring and legacy-entry migration), `install-sandbox-test.sh` (the
 it was; any other tracked change refused), `dist-tree-test.sh` (the shipped-file
 list), `dist-{build,refusal,warning,subcommands}-test.sh` (`dist.sh`'s
 allowlist, tree build, refusals, warnings and other subcommands),
+`dist-validate-allow-test.sh` (`dist.sh validate <tree> <commit>` against a stub
+`claude` printing a JSON report: listed warnings accepted and printed, an
+unlisted one or an error refused with the human report, a stale entry named, the
+file read from the commit and not the worktree, CRLF and `jq` refusals),
 `dist-recipe-test.sh` (`dist.sh tree` with a `build` recipe: what it adds,
 changes and deletes, a build that writes nothing giving the tree of the commit
 without the recipe, the commit's `.gitattributes` applied whatever the worktree
