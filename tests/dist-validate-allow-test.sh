@@ -202,12 +202,22 @@ stub_rc=1
 run_dist validate "$tree" "$src"
 assert_eq "$rc" "1" "nothing reported: exit code"
 assert_contains "$err" "stub human report" "nothing reported: the human report is on stderr"
+assert_contains "$err" "dist: claude plugin validate failed with no warning for dist.validate-allow to accept" "nothing reported: names the problem"
 
 echo "=== a report that is not JSON is not accepted ==="
 printf 'not json\n' > "$sandbox/report.json"
 run_dist validate "$tree" "$src"
 assert_eq "$rc" "1" "not JSON: exit code"
 assert_eq "$out" "" "not JSON: stdout is empty"
+assert_contains "$err" "dist: claude plugin validate --json gave no report jq could read" "not JSON: names the problem"
+
+echo "=== an empty report is not accepted ==="
+# jq reads an empty file as no input: it prints nothing and exits 0.
+: > "$sandbox/report.json"
+run_dist validate "$tree" "$src"
+assert_eq "$rc" "1" "empty report: exit code"
+assert_contains "$err" "dist: claude plugin validate --json gave no report jq could read" "empty report: names the problem"
+assert_not_contains "$err" "integer expression expected" "empty report: no bash test error"
 
 echo "=== an entry matching no warning passes, named as stale ==="
 # A later Claude Code may drop or rename a warning's path: the leftover entry

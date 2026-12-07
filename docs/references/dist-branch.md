@@ -173,8 +173,12 @@ the message wording changes across Claude Code versions and its `code` is null.
 The list is per plugin rather than toolkit-wide, so a plugin that does publish
 to claude.ai still sees the warning fail its release. An entry matching no
 warning passes and is printed as stale: a later Claude Code may drop or rename a
-warning's path, and the leftover entry must not block a release. The residual: a
-second, different warning under an allowed path is accepted too.
+warning's path, and the leftover entry must not block a release. The residual:
+an entry accepts every warning whose path equals it, from whichever file the
+validator reports it in. A path names a field, not a file (`description`,
+`frontmatter`, `hooks`), so an entry listed for one file's warning also accepts
+the same path's warnings from every manifest, skill, agent, command and hook
+file.
 
 A refused tree, a failed validation or a dist commit that cannot be made, in
 release mode with `HEAD` still at the release commit, puts the repository back
