@@ -241,7 +241,7 @@ cmd_validate() {
         validate_allowing "$commit"
     fi
     # claude's stdout goes to stderr: this script's stdout carries nothing here.
-    (cd "$tmp/plugin" && claude plugin validate --strict "$tmp/plugin") 1>&2 || rc=$?
+    run_validate 1>&2 || rc=$?
     exit "$rc"
 }
 
@@ -274,8 +274,7 @@ validate_allowing() {
     done < "$tmp/accept"
     [ "$problems" -eq 0 ] || exit 1
     n=${#allowed[@]}
-    (cd "$tmp/plugin" && claude plugin validate --strict --json "$tmp/plugin") \
-        > "$tmp/report" || rc=$?
+    run_validate --json > "$tmp/report" || rc=$?
     : > "$tmp/warnings"
     # A clean report (exit 0 under --strict) holds no warning: nothing to read.
     if [ "$rc" -ne 0 ] && ! {
@@ -283,7 +282,9 @@ validate_allowing() {
         && jq -j '.. | objects | .warnings? | arrays | .[]
             | "\(.path // "")\u0000\(.message // "")\u0000"' \
             "$tmp/report" > "$tmp/warnings"; }; then
-        errors=-1
+        run_validate 1>&2 || true
+        problem "claude plugin validate --json gave no report jq could read"
+        exit "$rc"
     fi
     while IFS= read -r -d '' p && IFS= read -r -d '' m; do
         listed=0
@@ -302,10 +303,8 @@ validate_allowing() {
         done
         exit 0
     fi
-    (cd "$tmp/plugin" && claude plugin validate --strict "$tmp/plugin") 1>&2 || true
-    if [ "$errors" -lt 0 ]; then
-        problem "claude plugin validate --json gave no report jq could read"
-    elif [ "$errors" -gt 0 ]; then
+    run_validate 1>&2 || true
+    if [ "$errors" -gt 0 ]; then
         problem "claude plugin validate reported $errors error(s); dist.validate-allow accepts warnings only"
     elif [ "${#accepted[@]}" -eq 0 ] && [ "${#unlisted[@]}" -eq 0 ]; then
         problem "claude plugin validate failed with no warning for dist.validate-allow to accept"
@@ -314,6 +313,11 @@ validate_allowing() {
         problem "dist.validate-allow does not list the warning on '$p'"
     done
     exit "$rc"
+}
+
+# run_validate [<flag>...]: claude plugin validate --strict over $tmp/plugin.
+run_validate() {
+    (cd "$tmp/plugin" && claude plugin validate --strict "$@" "$tmp/plugin")
 }
 
 cmd_commit() {
