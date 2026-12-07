@@ -66,7 +66,10 @@ release commit, and needs `jq` on PATH. It runs
 error and every warning's path is listed; each accepted warning is printed. On a
 failure it prints the validator's own report and names each warning not listed.
 An entry that matches no warning does not fail the release: it is printed as
-stale, to be removed. Any other warning under a listed path is accepted too.
+stale, to be removed. An entry accepts every warning whose path equals it, from
+whichever file the validator reports it in: a path names a field, such as
+`description` or `frontmatter`, so listing it for one file accepts that path's
+warnings from every skill, agent, command and the manifest too.
 
 To generate files the plugin ships instead of committing them, give the root
 `justfile` a recipe named `build`. A release then runs `just build`, with no

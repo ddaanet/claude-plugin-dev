@@ -279,7 +279,7 @@ validate_allowing() {
     : > "$tmp/warnings"
     # A clean report (exit 0 under --strict) holds no warning: nothing to read.
     if [ "$rc" -ne 0 ] && ! {
-        errors="$(jq '[.. | objects | .errors? | arrays | .[]] | length' "$tmp/report")" \
+        errors="$(jq -e '[.. | objects | .errors? | arrays | .[]] | length' "$tmp/report")" \
         && jq -j '.. | objects | .warnings? | arrays | .[]
             | "\(.path // "")\u0000\(.message // "")\u0000"' \
             "$tmp/report" > "$tmp/warnings"; }; then
