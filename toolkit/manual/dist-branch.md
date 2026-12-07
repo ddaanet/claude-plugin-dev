@@ -69,7 +69,7 @@ An entry that matches no warning does not fail the release: it is printed as
 stale, to be removed. An entry accepts every warning whose path equals it, from
 whichever file the validator reports it in: a path names a field, such as
 `description` or `frontmatter`, so listing it for one file accepts that path's
-warnings from every skill, agent, command and the manifest too.
+warnings from the manifest and every skill, agent, command and hook file too.
 
 To generate files the plugin ships instead of committing them, give the root
 `justfile` a recipe named `build`. A release then runs `just build`, with no
