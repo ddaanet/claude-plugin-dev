@@ -47,6 +47,7 @@ if [ ! -f ".claude-plugin/plugin.json" ]; then
 fi
 
 changed=()
+vendored=
 settings=".claude/settings.json"
 # shellcheck disable=SC2016  # ${CLAUDE_PROJECT_DIR} is for Claude Code to expand at hook-fire time, not bash now.
 hook_cmd='bash "${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh"'
@@ -147,6 +148,7 @@ if [ ! -d "$TOOLKIT_PREFIX" ]; then
     # change.
     git -c submodule.gitlore-memory.ignore=all subtree add --prefix="$TOOLKIT_PREFIX" "$TOOLKIT_URL" "$ref" --squash
     changed+=("$TOOLKIT_PREFIX/ (vendored at $ref)")
+    vendored=1
 elif [ -n "$ref" ]; then
     echo "warning: $TOOLKIT_PREFIX/ already vendored — ignoring ref '$ref'." >&2
     echo "         to update, run: just update-plugin-dev $ref" >&2
@@ -311,15 +313,24 @@ else
         echo "  - $c"
     done
     echo
-    echo "Next steps:"
-    echo "  1. Define your precommit and prerelease recipes in justfile."
-    echo "  2. Commit the changes:"
-    echo "     git add $TOOLKIT_PREFIX justfile .claude/settings.json"
-    echo "     git commit -m 'add claude-plugin-dev toolkit'"
-    echo "  3. Set up the dogfood launcher: $TOOLKIT_PREFIX/manual/dogfood.md,"
-    echo "     section Setup. Until then the SessionStart check"
-    echo "     warns on every session."
-    echo "  4. Create the copy the session loads, then launch claude from the"
-    echo "     repo root; without the copy the session starts without the plugin:"
-    echo "     just dogfood"
+    if [ -n "$vendored" ]; then
+        echo "Next steps:"
+        echo "  1. Define your precommit and prerelease recipes in justfile."
+        echo "  2. Commit the changes:"
+        echo "     git add $TOOLKIT_PREFIX justfile .claude/settings.json"
+        echo "     git commit -m 'add claude-plugin-dev toolkit'"
+        echo "  3. Set up the dogfood launcher: $TOOLKIT_PREFIX/manual/dogfood.md,"
+        echo "     section Setup. Until then the SessionStart check"
+        echo "     warns on every session."
+        echo "  4. Create the copy the session loads, then launch claude from the"
+        echo "     repo root; without the copy the session starts without the plugin:"
+        echo "     just dogfood"
+    else
+        # A re-run on a vendored toolkit, as a migration note prescribes, changes
+        # only the wiring: the first-install steps would commit it as the
+        # toolkit's addition.
+        echo "Next step: commit the changes:"
+        echo "     git add justfile .claude/settings.json"
+        echo "     git commit -m 'update claude-plugin-dev wiring'"
+    fi
 fi

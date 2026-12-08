@@ -182,6 +182,7 @@ assert_eq "$(deny_of "$settings_json")" '["./plugin-dev"]' \
 # Case 4: the report line.
 # vendored dir, justfile import, hooks, and one line for the entry.
 assert_eq "$(bullets_of)" "4" "the run that adds the entry reports one more line"
+assert_contains "$out" "add claude-plugin-dev toolkit" "a first install prints the first-install steps"
 
 # Case 3, continued from the same consumer: the first run above has added the
 # entry, so a second run has nothing left to change.
@@ -244,6 +245,14 @@ assert_eq "$rc" "0" "the migration re-run exit code"
 assert_eq "$(deny_of "$settings_json")" '["./plugin-dev"]' \
     "a wired consumer without the entry gets it"
 assert_eq "$(bullets_of)" "1" "only the entry is reported, the hooks being wired"
+# The toolkit is already committed: the first-install steps would have the
+# consumer commit the wiring as the toolkit's addition.
+if grep -q "add claude-plugin-dev toolkit" <<<"$out"; then
+    fail "a re-run does not print the first-install commit"
+    printf '  --- output ---\n%s\n  --------------\n' "$out" >&2
+fi
+assert_contains "$out" "git add justfile .claude/settings.json" \
+    "a re-run names the files to commit"
 
 echo "=== install.sh: fully wired, hand-formatted settings file (a reformat-only rewrite) ==="
 install_into_consumer ""

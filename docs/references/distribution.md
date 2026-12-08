@@ -188,7 +188,11 @@ an existing consumer adds the entry by re-running it from its own shell, or by
 hand
 ([the migration note](../../toolkit/migrations/v0.18.0.md)).
 
-Re-running `install.sh` is a no-op. The one thing it rewrites is the
+Re-running `install.sh` adds only what is missing, so with everything in place
+it writes nothing. A re-run that changed something asks for a commit of
+`justfile` and `.claude/settings.json` alone: the toolkit is committed already,
+and the first-install steps would commit the wiring as its addition. Beyond
+additions it rewrites a `settings.json` jq would format differently, and the
 version-guard's earlier unquoted command, requoted in place under whatever
 matcher the consumer gave it, because a path with a space split the bare one and
 the guard failed open.
