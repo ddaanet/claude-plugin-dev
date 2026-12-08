@@ -125,6 +125,14 @@ when a bullet and the tree disagree.
 - `plugin-dev/version-guard.sh` — `PreToolUse(Write|Edit)` hook that fires
   inside consumer plugins to refuse agent edits to
   `.claude-plugin/plugin.json`'s `.version`.
+- `plugin-dev/.claude-plugin/plugin.json` — the manifest that makes the shipped
+  tree, and so each `dist-vX.Y.Z` tag, the `plugin-rig` Claude Code plugin. Its
+  `version` is the toolkit's. The release scripts read only the consumer's root
+  manifest, so the vendored copy is inert to them.
+- `plugin-dev/hooks/hooks.json` — the plugin's hooks: version-guard on
+  `PreToolUse(Write|Edit)`, `dogfood.sh pre-tool` on
+  `PreToolUse(Write|Edit|NotebookEdit)` and `dogfood.sh session-start` on
+  `SessionStart`, each command quoting `"${CLAUDE_PLUGIN_ROOT}"`.
 - `plugin-dev/install.sh` — one-shot: vendors this toolkit into a consumer
   plugin via `git subtree add`, wires the `release.just` import into the
   consumer's `justfile`, and adds the version-guard hook and, beside it, the two

@@ -41,6 +41,8 @@ wiring and legacy-entry migration), `install-sandbox-test.sh` (the
 install and a re-run each print), `install-memory-test.sh` (a moved gitlore
 memory pointer, unstaged or staged, installed past and left as it was; any other
 tracked change refused), `dist-tree-test.sh` (the shipped-file list),
+`hooks-json-test.sh` (the plugin's `hooks/hooks.json`: exactly the three hooks,
+every command quoting `"${CLAUDE_PLUGIN_ROOT}"`, every script it names shipped),
 `dist-{build,refusal,warning,subcommands}-test.sh` (`dist.sh`'s allowlist, tree
 build, refusals, warnings and other subcommands), `dist-validate-allow-test.sh`
 (`dist.sh validate <tree> <commit>` against a stub `claude` printing a JSON

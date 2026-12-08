@@ -32,6 +32,8 @@ expected="$(sort <<'EOF'
 LICENSE
 README.md
 VERSION
+.claude-plugin/plugin.json
+hooks/hooks.json
 bin/claude
 check-refs.sh
 check-refs-parse.sh

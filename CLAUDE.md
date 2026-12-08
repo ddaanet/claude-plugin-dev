@@ -223,8 +223,10 @@ ref" for the reasoning.
 
 ## Non-goals for this repo
 
-- Don't add a `.claude-plugin/plugin.json` here. It is not a Claude Code plugin.
-  The `plugin-dev/VERSION` file is the source of truth.
+- Don't add a `.claude-plugin/plugin.json` at the repo root. The repo is not a
+  plugin; the shipped tree is: `plugin-dev/.claude-plugin/plugin.json` makes
+  `plugin-dev/` the `plugin-rig` plugin. Its `version` follows
+  `plugin-dev/VERSION`, which stays the source of truth until it retires.
 - Don't run `release.just`'s recipes from this repo. They expect a
   consumer-shaped layout (`.claude-plugin/plugin.json`, a `precommit` recipe)
   and will fail or produce nonsense here. Use the local `release` recipe in this
