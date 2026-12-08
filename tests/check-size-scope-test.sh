@@ -24,6 +24,8 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars)
 
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
+# just precommit exports PLUGIN_DEV_SOURCE=1; scenarios set it where they want it.
+unset PLUGIN_DEV_SOURCE
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 check="$repo_root/toolkit/check-size.sh"
@@ -219,6 +221,19 @@ commit_in "$repo"
 run_check
 expect_pass "built-ins"
 assert_contains "$out" "skipped: 6 plans/plugin-dev/lockfiles/generated, " "built-ins: sign-off count"
+
+echo "=== PLUGIN_DEV_SOURCE keeps plugin-dev/ in scope, not plans/ ==="
+mk_repo
+put_small keep.txt
+put_big plugin-dev/source.sh
+put_big plans/plan.md
+commit_in "$repo"
+run_check
+expect_pass "source marker unset"
+PLUGIN_DEV_SOURCE=1 run_check
+assert_eq "$rc" "1" "source marker set: exit code"
+assert_contains "$err" "oversized-file: plugin-dev/source.sh: " "source marker set: plugin-dev/ counted"
+assert_not_contains "$err" "plans/plan.md" "source marker set: plans/ still skipped"
 
 echo "=== the skips run in order: type and readability before built-ins ==="
 mk_repo

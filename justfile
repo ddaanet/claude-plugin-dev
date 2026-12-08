@@ -11,6 +11,9 @@ import 'toolkit/gates.just'
 # way. The venv's PyYAML is hashed likewise: the frontmatter suites parse with it.
 export PLUGIN_DEV_GATE_TOOLS := "bash --version\ngit --version\njust --version\njq --version\nshellcheck --version\n{ command -v rumdl >/dev/null 2>&1 && rumdl --version; } || .venv/bin/rumdl --version\n.venv/bin/python3 -I -c 'import yaml; print(yaml.__version__)'"
 
+# This repo's plugin-dev/ is the toolkit's source, so check-size and check-refs scan it.
+export PLUGIN_DEV_SOURCE := "1"
+
 _default:
     @just --list
 

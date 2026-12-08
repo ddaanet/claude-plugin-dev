@@ -47,7 +47,10 @@ in [gates.md](gates.md) fingerprints the working tree, untracked files included;
 a check that read the index would record a pass for a tree it never looked at,
 and an untracked draft with a broken link would cache green. Tracked-but-deleted
 files and gitlinks fail the regular-file test and drop out. `plugin-dev/` is
-skipped, being vendored, though a link into it still resolves.
+skipped, being vendored, though a link into it still resolves. A non-empty
+`PLUGIN_DEV_SOURCE` keeps it in scope: in this repo the shipped tree is its own
+`plugin-dev/`, the source rather than a copy, and its `justfile` exports the
+variable. Consumers never set it. `plans/` stays skipped either way.
 
 The same listing decides whether a target exists: a path git lists that is on
 disk, a directory holding one, the root, or a path inside a listed submodule

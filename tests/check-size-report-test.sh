@@ -20,6 +20,8 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars)
 
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
+# just precommit exports PLUGIN_DEV_SOURCE=1; scenarios set it where they want it.
+unset PLUGIN_DEV_SOURCE
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 check="$repo_root/toolkit/check-size.sh"

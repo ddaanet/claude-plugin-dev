@@ -109,7 +109,8 @@ is_generated() {
     return 1
 }
 
-# is_builtin <path>: the shared scope skip (plugin-dev/ and root plans/), and
+# is_builtin <path>: the shared scope skip (root plans/, and plugin-dev/ unless
+# PLUGIN_DEV_SOURCE is non-empty), and
 # uv.lock or package-lock.json as the basename at any depth.
 is_builtin() {
     if in_scope_skip "$1"; then

@@ -153,7 +153,10 @@ anything not a regular file (a gitlink, a nested repo, a deleted tracked file, a
 sandbox character-device mask); unreadable files, each with a stderr notice and
 a count in the sign-off; binaries; the built-ins; files marked
 `linguist-generated`. The built-ins are `plugin-dev/`, root `plans/`, and
-`uv.lock` and `package-lock.json` at any depth. A generated file is a `set` or
+`uv.lock` and `package-lock.json` at any depth. A non-empty `PLUGIN_DEV_SOURCE`
+drops `plugin-dev/` from the built-ins: in this repo the shipped tree is its own
+`plugin-dev/`, the source rather than a vendored copy, and its `justfile`
+exports the variable. Consumers never set it. A generated file is a `set` or
 `true` `linguist-generated` attribute, read by one batched
 `git check-attr -z --stdin` over the paths no built-in took, because a generated
 file has no author to split it and a lock file is only the commonest one; the

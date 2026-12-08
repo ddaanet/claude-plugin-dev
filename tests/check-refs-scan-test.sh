@@ -19,6 +19,8 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars)
 
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
+# just precommit exports PLUGIN_DEV_SOURCE=1; scenarios set it where they want it.
+unset PLUGIN_DEV_SOURCE
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 check="$repo_root/toolkit/check-refs.sh"
@@ -160,6 +162,18 @@ put plugin-dev/README.md '[v](nothing-here.md)'
 put README.md '[t](plugin-dev/README.md)'
 run_check
 expect_pass "vendored tree"
+
+echo "=== PLUGIN_DEV_SOURCE keeps plugin-dev/ in scope, not plans/ ==="
+mk_repo
+put plugin-dev/README.md '[v](nothing-here.md)'
+put plans/plan.md '[p](nothing-here.md)'
+put README.md '# r'
+run_check
+expect_pass "source marker unset"
+PLUGIN_DEV_SOURCE=1 run_check
+assert_eq "$rc" "1" "source marker set: exit code"
+assert_contains "$err" "plugin-dev/README.md:1: nothing-here.md" "source marker set: plugin-dev/ read"
+assert_not_contains "$err" "plans/plan.md" "source marker set: plans/ still skipped"
 
 echo "=== a submodule is not entered ==="
 mk_repo
