@@ -4,10 +4,10 @@ Shared release infrastructure for Claude Code plugins: a `just release` recipe,
 a version-guard hook, a `claude` shim that loads the plugin from a synced copy,
 and a one-shot installer, vendored into each consumer plugin with `git subtree`.
 
-**This repository is not a Claude Code plugin.** Nothing here is installed into
-a Claude Code session from a marketplace. It is a development toolkit whose
-artifacts run inside *other* repositories — the plugin repos a maintainer ships
-from.
+**This repository is not a Claude Code plugin.** It is a development toolkit
+whose artifacts run inside *other* repositories — the plugin repos a maintainer
+ships from. Its shipped tree, `plugin-dev/`, is one: the `plugin-rig` plugin,
+which carries the toolkit's hooks.
 
 ## Why it exists
 
