@@ -58,14 +58,28 @@ hook_cmd='bash "${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh"'
 # shellcheck disable=SC2016  # same: matched literally, never expanded here.
 legacy_hook_cmd='bash ${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh'
 
-# Pre-flight: validate any existing settings.json BEFORE the slow subtree
-# add, so a malformed file fails fast instead of leaving a half-installed
-# state behind.
+# Pre-flight: check what the settings step needs BEFORE the slow subtree add,
+# so a run that cannot wire the settings fails fast instead of leaving a
+# half-installed state behind: jq on PATH, and any existing settings.json a
+# JSON object.
+command -v jq >/dev/null || {
+    echo "error: jq not found on PATH — install.sh wires $settings with it" >&2
+    echo "hint: install jq, then run this again." >&2
+    exit 1
+}
 # jq's own parse error goes to stderr and names the line and column, which is
 # the only actionable half of this report — so it is not redirected away.
-if [ -f "$settings" ] && ! jq empty "$settings"; then
-    echo "error: $settings exists but is not valid JSON. Fix it first." >&2
-    exit 1
+if [ -f "$settings" ]; then
+    if ! jq empty "$settings"; then
+        echo "error: $settings exists but is not valid JSON. Fix it first." >&2
+        exit 1
+    fi
+    # Valid JSON that is not an object passes the check above and fails the
+    # wiring; an empty file passes it too, holding no value at all.
+    if ! jq -e 'type == "object"' "$settings" >/dev/null; then
+        echo "error: $settings exists but is not a JSON object. Fix it first." >&2
+        exit 1
+    fi
 fi
 
 # 1. Vendor the toolkit if missing.
@@ -338,6 +352,6 @@ else
         echo "Next step: commit the changes:"
         echo "     git add ${to_commit[*]}"
         echo "     git commit -m 'update claude-plugin-dev wiring'"
-        echo "If this plugin's setup is not finished, $TOOLKIT_PREFIX/README.md lists the remaining steps (the precommit and prerelease recipes, the dogfood launcher)."
+        echo "If this plugin's setup is not finished, $TOOLKIT_PREFIX/README.md lists the steps."
     fi
 fi

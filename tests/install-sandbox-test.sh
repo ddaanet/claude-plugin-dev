@@ -267,8 +267,9 @@ assert_not_contains "$out" 'git add.*justfile' \
 
 echo "=== install.sh: vendored, version-guard not wired (a first install stopped after vendoring) ==="
 install_into_consumer ""
-# The state a first run leaves when it fails after the subtree add: the
-# toolkit committed, no settings file written.
+# The state a first install leaves when it stops between the subtree add and
+# the settings write: the toolkit committed, the justfile import written but
+# not committed, no settings file.
 rm "$settings_json"
 run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
 assert_eq "$rc" "0" "the resumed install exit code"
@@ -278,7 +279,7 @@ assert_contains "$out" "update claude-plugin-dev wiring" \
     "a resumed install prints the commit step"
 assert_contains "$out" 'git add \.claude/settings\.json$' \
     "a resumed install names the file it wrote"
-assert_contains "$out" "plugin-dev/README.md lists the remaining steps" \
+assert_contains "$out" 'plugin-dev/README\.md lists the steps\.$' \
     "a resumed install points at the manual for unfinished setup"
 assert_not_contains "$out" "add claude-plugin-dev toolkit" \
     "a resumed install does not print the setup steps"

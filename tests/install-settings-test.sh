@@ -5,8 +5,10 @@
 # and its "memory" submodule are local bare repos. The update-side call site
 # lives in update-plugin-dev-test.sh.
 #
-# Scope: wiring into an existing settings.json without replacing it, and the
-# written hook commands run from a path with a space. Its siblings
+# Scope: wiring into an existing settings.json without replacing it, the
+# written hook commands run from a path with a space, and the pre-flight
+# refusals of a settings.json that is not a JSON object and of a PATH with no
+# jq, both before anything is vendored or written. Its siblings
 # install-vendor-test.sh and install-legacy-test.sh cover vendoring and the
 # legacy-entry migration.
 #
@@ -286,6 +288,71 @@ if ! cmp -s "$sandbox/settings.rematched" "$settings_json"; then
 fi
 # An install that stopped short of step 3 would leave the file untouched too.
 assert_contains "$out" "already installed, nothing to do" "an entry under another matcher counts as present: report"
+
+# A first install the settings step cannot finish must refuse before step 1: a
+# refusal after the subtree add leaves the toolkit committed and the justfile
+# import uncommitted, and a re-run cannot tell that state from a finished
+# install. Seeds a committed consumer, with a settings.json holding $1 when an
+# argument is given (an empty one makes an empty file), and keeps a copy of
+# the justfile to compare against.
+refusal_fixture() {
+    new_sandbox
+    mkdir -p "$consumer/.claude-plugin" "$consumer/.claude"
+    printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$consumer/.claude-plugin/plugin.json"
+    printf 'default:\n    @echo hi\n' > "$consumer/justfile"
+    cp "$consumer/justfile" "$sandbox/justfile.before"
+    if [ "$#" -gt 0 ]; then
+        printf '%s' "$1" > "$consumer/.claude/settings.json"
+    fi
+    git -C "$consumer" add -A
+    git -C "$consumer" commit -qm "consumer: seed"
+}
+
+# $1=label: the last run refused, and refused before vendoring or writing.
+assert_untouched() {
+    if [ "$rc" -eq 0 ]; then fail "$1: exit code 0"; fi
+    if [ -e "$consumer/plugin-dev" ]; then fail "$1: plugin-dev/ was vendored"; fi
+    if ! cmp -s "$sandbox/justfile.before" "$consumer/justfile"; then
+        fail "$1: the justfile changed"
+    fi
+}
+
+echo "=== install.sh: a settings.json that is not a JSON object refuses before vendoring ==="
+# Each parses, so jq's syntax check alone lets it through to the wiring. An
+# empty file parses as no value at all.
+for doc in '[]' '"hooks"' '3' ''; do
+    refusal_fixture "$doc"
+    run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+    assert_untouched "settings.json holding '$doc'"
+    assert_contains "$out" "^error: .claude/settings.json exists but is not a JSON object" \
+        "settings.json holding '$doc': the refusal says why"
+done
+
+echo "=== install.sh: no jq on PATH refuses before vendoring ==="
+refusal_fixture
+# Every command the caller's PATH resolves except jq, the first hit winning as
+# a lookup would. No settings file: the syntax check never runs jq on one.
+nojq="$sandbox/nojq-bin"
+mkdir "$nojq"
+IFS=: read -r -a path_dirs <<<"$PATH"
+for d in "${path_dirs[@]}"; do
+    links=()
+    for f in "$d"/*; do
+        name="${f##*/}"
+        if [ "$name" != jq ] && [ -f "$f" ] && [ -x "$f" ] && [ ! -e "$nojq/$name" ]; then
+            links+=("$f")
+        fi
+    done
+    if [ "${#links[@]}" -gt 0 ]; then ln -s "${links[@]}" "$nojq/"; fi
+done
+run_in "$consumer" allow_file env PATH="$nojq" TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+assert_untouched "no jq"
+assert_contains "$out" "^error: jq not found on PATH" "no jq: the refusal names jq"
+# Anchor: the same PATH with jq linked back in installs, so the refusal above
+# is jq's absence and not another command missing from the PATH.
+ln -s "$(command -v jq)" "$nojq/jq"
+run_in "$consumer" allow_file env PATH="$nojq" TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+assert_eq "$rc" "0" "no jq: anchor: the same PATH with jq installs"
 
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
