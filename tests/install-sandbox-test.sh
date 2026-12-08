@@ -6,8 +6,11 @@
 # "memory" submodule are local bare repos.
 #
 # Scope: the entry on a fresh file, beside other sandbox keys and denyWrite
-# paths, left alone once present, and its line in the report. Vendoring and the
-# hook wiring are install-vendor-test.sh and install-settings-test.sh.
+# paths, left alone once present, and its line in the report; and the next steps
+# the report ends with: the setup steps on a run that vendored the toolkit or
+# wired the version-guard, a commit of only the files it changed on any other.
+# Vendoring and the hook wiring are install-vendor-test.sh and
+# install-settings-test.sh.
 #
 # Usage: bash tests/install-sandbox-test.sh   (run from repo root)
 set -euo pipefail
@@ -43,6 +46,13 @@ assert_contains() {
     # match, the writer can take SIGPIPE, and the pipeline reports failure.
     if ! grep -q -- "$2" <<<"$1"; then
         fail "$3: output did not contain '$2'"
+        printf '  --- output ---\n%s\n  --------------\n' "$1" >&2
+    fi
+}
+assert_not_contains() {
+    # $1=haystack $2=needle $3=label; the needle as in assert_contains.
+    if grep -q -- "$2" <<<"$1"; then
+        fail "$3: output contained '$2'"
         printf '  --- output ---\n%s\n  --------------\n' "$1" >&2
     fi
 }
@@ -183,6 +193,7 @@ assert_eq "$(deny_of "$settings_json")" '["./plugin-dev"]' \
 # vendored dir, justfile import, hooks, and one line for the entry.
 assert_eq "$(bullets_of)" "4" "the run that adds the entry reports one more line"
 assert_contains "$out" "add claude-plugin-dev toolkit" "a first install prints the first-install steps"
+assert_not_contains "$out" "update claude-plugin-dev wiring" "a first install does not print the re-run commit"
 
 # Case 3, continued from the same consumer: the first run above has added the
 # entry, so a second run has nothing left to change.
@@ -245,14 +256,43 @@ assert_eq "$rc" "0" "the migration re-run exit code"
 assert_eq "$(deny_of "$settings_json")" '["./plugin-dev"]' \
     "a wired consumer without the entry gets it"
 assert_eq "$(bullets_of)" "1" "only the entry is reported, the hooks being wired"
-# The toolkit is already committed: the first-install steps would have the
-# consumer commit the wiring as the toolkit's addition.
-if grep -q "add claude-plugin-dev toolkit" <<<"$out"; then
-    fail "a re-run does not print the first-install commit"
-    printf '  --- output ---\n%s\n  --------------\n' "$out" >&2
-fi
-assert_contains "$out" "git add justfile .claude/settings.json" \
-    "a re-run names the files to commit"
+# Setup is done: the first-install steps would have the consumer commit the
+# wiring as the toolkit's addition.
+assert_not_contains "$out" "add claude-plugin-dev toolkit" \
+    "a re-run does not print the first-install commit"
+# Only settings.json changed, so the commit names it alone: a justfile edit of
+# the consumer's own must not ride the wiring commit.
+assert_contains "$out" 'git add \.claude/settings\.json$' \
+    "a re-run names the one file it changed"
+assert_not_contains "$out" 'git add.*justfile' \
+    "a re-run that left the justfile alone does not name it"
+
+echo "=== install.sh: vendored, version-guard not wired (a first install stopped after vendoring) ==="
+install_into_consumer ""
+# The state a first run leaves when it fails after the subtree add: the
+# toolkit committed, no settings file written.
+rm "$settings_json"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+assert_eq "$rc" "0" "the resumed install exit code"
+assert_contains "$out" "add claude-plugin-dev toolkit" \
+    "a run that wires the version-guard prints the setup steps"
+assert_contains "$out" "just dogfood" "a run that wires the version-guard prints the dogfood steps"
+assert_not_contains "$out" "update claude-plugin-dev wiring" \
+    "a run that wires the version-guard does not print the re-run commit"
+
+echo "=== install.sh: guard wired, dogfood hooks missing (a hook a later release adds) ==="
+install_into_consumer ""
+jq 'del(.hooks.SessionStart)
+    | .hooks.PreToolUse |= map(select(.hooks[0].command | contains("dogfood.sh") | not))' \
+    "$settings_json" > "$sandbox/settings.new"
+cat "$sandbox/settings.new" > "$settings_json"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+assert_eq "$rc" "0" "the dogfood-only re-run exit code"
+assert_contains "$out" "wired the version-guard and dogfood hooks" "the dogfood hooks are added"
+# Only the version-guard marks a setup: an established consumer gets the commit step.
+assert_contains "$out" "update claude-plugin-dev wiring" "a run adding only other hooks prints the commit step"
+assert_not_contains "$out" "add claude-plugin-dev toolkit" \
+    "a run adding only other hooks does not print the setup steps"
 
 echo "=== install.sh: fully wired, hand-formatted settings file (a reformat-only rewrite) ==="
 install_into_consumer ""

@@ -47,7 +47,8 @@ if [ ! -f ".claude-plugin/plugin.json" ]; then
 fi
 
 changed=()
-vendored=
+setup=
+to_commit=()
 settings=".claude/settings.json"
 # shellcheck disable=SC2016  # ${CLAUDE_PROJECT_DIR} is for Claude Code to expand at hook-fire time, not bash now.
 hook_cmd='bash "${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh"'
@@ -148,7 +149,7 @@ if [ ! -d "$TOOLKIT_PREFIX" ]; then
     # change.
     git -c submodule.gitlore-memory.ignore=all subtree add --prefix="$TOOLKIT_PREFIX" "$TOOLKIT_URL" "$ref" --squash
     changed+=("$TOOLKIT_PREFIX/ (vendored at $ref)")
-    vendored=1
+    setup=1
 elif [ -n "$ref" ]; then
     echo "warning: $TOOLKIT_PREFIX/ already vendored — ignoring ref '$ref'." >&2
     echo "         to update, run: just update-plugin-dev $ref" >&2
@@ -163,6 +164,7 @@ if [ -f justfile ]; then
         printf '%s\n\n%s\n' "$import_line" "$(cat justfile)" > justfile.tmp
         mv justfile.tmp justfile
         changed+=("justfile (added import)")
+        to_commit+=(justfile)
     fi
 else
     cat > justfile <<EOF
@@ -176,6 +178,7 @@ precommit:
 prerelease: precommit
 EOF
     changed+=("justfile (created)")
+    to_commit+=(justfile)
 fi
 
 settings_mark=${#changed[@]}
@@ -283,12 +286,16 @@ else
     if [ "$requoted" -eq 1 ]; then
         added="$(grep -vxF -- "$hook_cmd" <<<"$added" || true)"
     fi
+    if grep -qxF -- "$hook_cmd" <<<"$added"; then
+        setup=1
+    fi
     # Write through the destination rather than `mv`-ing the mktemp file over
     # it: mktemp creates 0600, and mv carries that mode onto the consumer's
     # settings file. Redirection keeps an existing file's mode, ownership and
     # ACL, and creates a new one at the umask like any other tool would.
     cat "$tmp" > "$settings"
     rm -f "$tmp"
+    to_commit+=("$settings")
     if [ "$requoted" -eq 1 ]; then
         changed+=("$settings (version-guard hook requoted)")
     fi
@@ -313,7 +320,14 @@ else
         echo "  - $c"
     done
     echo
-    if [ -n "$vendored" ]; then
+    # A run that vendored the toolkit or wired the version-guard is a setup in
+    # progress: a first install, or one that stopped after the vendoring. Any
+    # other run is on a plugin whose setup is done and changes only its wiring,
+    # so the setup steps do not apply and the first-install message would record
+    # a wiring change as the toolkit's addition. Only the version-guard counts:
+    # a hook a later release adds reaches every established consumer on its next
+    # re-run, and must not bring the setup steps back.
+    if [ -n "$setup" ]; then
         echo "Next steps:"
         echo "  1. Define your precommit and prerelease recipes in justfile."
         echo "  2. Commit the changes:"
@@ -326,11 +340,10 @@ else
         echo "     repo root; without the copy the session starts without the plugin:"
         echo "     just dogfood"
     else
-        # A re-run on a vendored toolkit, as a migration note prescribes, changes
-        # only the wiring: the first-install steps would commit it as the
-        # toolkit's addition.
+        # Only the files this run changed: a consumer's own uncommitted edit to
+        # one it left alone must not ride the wiring commit.
         echo "Next step: commit the changes:"
-        echo "     git add justfile .claude/settings.json"
+        echo "     git add ${to_commit[*]}"
         echo "     git commit -m 'update claude-plugin-dev wiring'"
     fi
 fi

@@ -5,8 +5,9 @@
 # and its "memory" submodule are local bare repos. The update-side call site
 # lives in update-plugin-dev-test.sh.
 #
-# Scope: the version-guard entry's migration from its legacy unquoted spelling,
-# and settings.json files install.sh cannot wire. Its siblings
+# Scope: the version-guard entry's migration from its legacy unquoted spelling
+# and the next steps a requote prints, and settings.json files install.sh cannot
+# wire. Its siblings
 # install-vendor-test.sh and install-settings-test.sh cover vendoring and wiring
 # into an existing settings.json.
 #
@@ -249,6 +250,11 @@ assert_eq "$(vg_entries "$settings_json")" "Write|Edit=$vg_cmd" "requote alone: 
 assert_contains "$out" "version-guard hook requoted" "requote alone: the rewrite is reported"
 if grep -q "wired the version-guard" <<<"$out"; then
     fail "requote alone: reported hooks as wired when none was added"
+fi
+# A requote is not a setup in progress: the commit step, not the setup steps.
+assert_contains "$out" "update claude-plugin-dev wiring" "requote alone: the re-run commit step"
+if grep -q "add claude-plugin-dev toolkit" <<<"$out"; then
+    fail "requote alone: the setup steps are not printed"
 fi
 
 echo "=== install.sh: legacy and quoted entries both present leave the quoted one ==="
