@@ -58,10 +58,12 @@ hook_cmd='bash "${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh"'
 # shellcheck disable=SC2016  # same: matched literally, never expanded here.
 legacy_hook_cmd='bash ${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh'
 
-# Pre-flight: check what the settings step needs BEFORE the slow subtree add,
-# so a run that cannot wire the settings fails fast instead of leaving a
-# half-installed state behind: jq on PATH, and any existing settings.json a
-# JSON object.
+# Pre-flight, BEFORE the slow subtree add, so the common reasons the settings
+# step fails refuse instead of leaving a half-installed state behind: no jq on
+# PATH, and an existing settings.json that is not valid JSON or whose value is
+# not an object. Residual bound: a file holding several values, or a key under
+# .hooks or .sandbox of the wrong type, passes here and fails the wiring after
+# the vendoring.
 command -v jq >/dev/null || {
     echo "error: jq not found on PATH — install.sh wires $settings with it" >&2
     echo "hint: install jq, then run this again." >&2

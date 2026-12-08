@@ -1,13 +1,10 @@
 ## Current task
 
-Toolkit 0.20.0 ships `dist.validate-allow`, so gitlore can release while
-shipping `bin/`; gitlore's inbox already holds the note telling it to vendor
-dist-v0.20.0 and commit `dist.validate-allow` listing `bin`, which ends this
-repository's part. The strict-validate brief is triaged, which triggers the next
-item: review the 6 files in Claude Code's default memory directory,
-/Users/david/.claude/projects/-Users-david-code-claude-plugin-dev/memory,
-against gitlore:memory-writing.
-
-First action: offer my human partner that review. If they accept, write the
-facts that pass into the memory store, then propose the removals and remove only
-what they agree to.
+The 14 sibling consumers under /Users/david/code are on toolkit dist-v0.20.0
+with the 0.18.0 denyWrite entry committed in each. dev now carries a reviewed
+install.sh fix (5542c15..1ff03a5): a re-run prints a commit step naming only the
+files it wrote plus a pointer to plugin-dev/README.md, the first-install steps
+print only on the run that vendors, and the preflight refuses a missing jq or a
+non-object settings.json before vendoring. That fix reaches consumers only
+through a toolkit release. First action: offer my human partner the release of
+dev with edify:release, as a patch.
