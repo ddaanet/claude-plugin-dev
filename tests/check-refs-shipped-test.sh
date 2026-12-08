@@ -18,6 +18,8 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars)
 
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
+# just precommit exports PLUGIN_DEV_SOURCE=1; scenarios set it where they want it.
+unset PLUGIN_DEV_SOURCE
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 check="$repo_root/plugin-dev/check-refs.sh"
@@ -175,12 +177,13 @@ mk_plugin
 put plugin-dev/README.md '[man](manual/a.md) [repo](../docs/design.md)'
 put plugin-dev/manual/a.md '[back](../README.md)'
 put README.md '[hub](docs/design.md) [kit](plugin-dev/README.md)'
-run_check --shipped plugin-dev
+# The fixture models this repo, whose plugin-dev/ is the source, not a vendored copy.
+PLUGIN_DEV_SOURCE=1 run_check --shipped plugin-dev
 assert_eq "$rc" "1" "--shipped: exit code"
 assert_contains "$err" "plugin-dev/README.md:1: ../docs/design.md — is not shipped" "--shipped: the listed tree is checked"
 assert_not_contains "$err" "README.md:1: docs/design.md" "--shipped: dist.include's README.md is no longer shipped"
 put plugin-dev/README.md '[man](manual/a.md)'
-run_check --shipped plugin-dev/ .claude-plugin
+PLUGIN_DEV_SOURCE=1 run_check --shipped plugin-dev/ .claude-plugin
 assert_eq "$rc" "0" "--shipped, two paths: exit code"
 assert_contains "$out" "shipped stays shipped" "--shipped, two paths: the check ran"
 
