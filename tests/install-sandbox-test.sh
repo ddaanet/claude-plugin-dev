@@ -7,10 +7,10 @@
 #
 # Scope: the entry on a fresh file, beside other sandbox keys and denyWrite
 # paths, left alone once present, and its line in the report; and the next steps
-# the report ends with: the setup steps on a run that vendored the toolkit or
-# wired the version-guard, a commit of only the files it changed on any other.
-# Vendoring and the hook wiring are install-vendor-test.sh and
-# install-settings-test.sh.
+# the report ends with: the setup steps on a run that vendored the toolkit, and
+# on any other run that changed something a commit of the files it wrote and a
+# pointer to the manual. Vendoring and the hook wiring are
+# install-vendor-test.sh and install-settings-test.sh.
 #
 # Usage: bash tests/install-sandbox-test.sh   (run from repo root)
 set -euo pipefail
@@ -256,12 +256,10 @@ assert_eq "$rc" "0" "the migration re-run exit code"
 assert_eq "$(deny_of "$settings_json")" '["./plugin-dev"]' \
     "a wired consumer without the entry gets it"
 assert_eq "$(bullets_of)" "1" "only the entry is reported, the hooks being wired"
-# Setup is done: the first-install steps would have the consumer commit the
-# wiring as the toolkit's addition.
+# A run that does not vendor prints the commit step, not the setup steps.
 assert_not_contains "$out" "add claude-plugin-dev toolkit" \
     "a re-run does not print the first-install commit"
-# Only settings.json changed, so the commit names it alone: a justfile edit of
-# the consumer's own must not ride the wiring commit.
+# The commit names the files this run wrote: here settings.json alone.
 assert_contains "$out" 'git add \.claude/settings\.json$' \
     "a re-run names the one file it changed"
 assert_not_contains "$out" 'git add.*justfile' \
@@ -274,11 +272,16 @@ install_into_consumer ""
 rm "$settings_json"
 run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
 assert_eq "$rc" "0" "the resumed install exit code"
-assert_contains "$out" "add claude-plugin-dev toolkit" \
-    "a run that wires the version-guard prints the setup steps"
-assert_contains "$out" "just dogfood" "a run that wires the version-guard prints the dogfood steps"
-assert_not_contains "$out" "update claude-plugin-dev wiring" \
-    "a run that wires the version-guard does not print the re-run commit"
+# The run did not vendor, so it cannot tell a stopped first install from a
+# finished one: the commit step, and the manual for whatever setup is left.
+assert_contains "$out" "update claude-plugin-dev wiring" \
+    "a resumed install prints the commit step"
+assert_contains "$out" 'git add \.claude/settings\.json$' \
+    "a resumed install names the file it wrote"
+assert_contains "$out" "plugin-dev/README.md lists the remaining steps" \
+    "a resumed install points at the manual for unfinished setup"
+assert_not_contains "$out" "add claude-plugin-dev toolkit" \
+    "a resumed install does not print the setup steps"
 
 echo "=== install.sh: guard wired, dogfood hooks missing (a hook a later release adds) ==="
 install_into_consumer ""
@@ -289,7 +292,7 @@ cat "$sandbox/settings.new" > "$settings_json"
 run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
 assert_eq "$rc" "0" "the dogfood-only re-run exit code"
 assert_contains "$out" "wired the version-guard and dogfood hooks" "the dogfood hooks are added"
-# Only the version-guard marks a setup: an established consumer gets the commit step.
+# Only vendoring prints the setup steps: an established consumer gets the commit step.
 assert_contains "$out" "update claude-plugin-dev wiring" "a run adding only other hooks prints the commit step"
 assert_not_contains "$out" "add claude-plugin-dev toolkit" \
     "a run adding only other hooks does not print the setup steps"
@@ -315,6 +318,8 @@ run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolki
 assert_eq "$rc" "0" "the mixed re-run exit code"
 assert_contains "$out" "justfile (added import)" "the justfile change is reported"
 assert_contains "$out" "settings.json (rewritten into jq's format)" "the rewrite is named beside another entry"
+assert_contains "$out" 'git add justfile \.claude/settings\.json$' \
+    "a run that wrote both files names both"
 
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2

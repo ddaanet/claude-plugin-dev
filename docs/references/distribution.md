@@ -188,20 +188,15 @@ an existing consumer adds the entry by re-running it from its own shell, or by
 hand
 ([the migration note](../../toolkit/migrations/v0.18.0.md)).
 
-Re-running `install.sh` brings the wiring to what a fresh install writes and
-leaves alone what is already there; a run with nothing to change writes nothing.
-The version-guard's earlier unquoted command is requoted in place, under
-whatever matcher the consumer gave it, because a path with a space split the
-bare one and the guard failed open. The report ends with the setup steps (the
-recipes, the first-install commit, the dogfood launcher) only on a run that
-vendored the toolkit or wired the version-guard: a first install, or one that
-stopped after the vendoring. Any other run is on a plugin whose setup is done
-and changes only its wiring, so the setup steps do not apply and the
-first-install message would record a wiring change as the toolkit's addition; it
-asks for a commit of the files it changed and no others, which keeps a
-consumer's own uncommitted edit out of it. Only the version-guard counts: a hook
-a later release adds reaches every established consumer on its next re-run, and
-must not bring the setup steps back.
+Re-running `install.sh` repairs the wiring to what a fresh install writes. The
+version-guard's earlier unquoted command is requoted in place, under whatever
+matcher the consumer gave it, because a path with a space split the bare one and
+the guard failed open. The report ends with the setup steps (the recipes, the
+first-install commit, the dogfood launcher) on the run that vendors the toolkit.
+Any other run that changed something asks for a commit of the files it wrote and
+points at the vendored manual for a setup left unfinished: only the run that
+vendors knows it is a first install, since a first install that stopped after
+the vendoring leaves the wiring as a consumer that removed a hook does.
 
 Earlier draft: split into a separate "vendor" step (manual `git subtree add`)
 and a vendored "wire" step (`bash plugin-dev/install.sh` post-vendor). Rejected

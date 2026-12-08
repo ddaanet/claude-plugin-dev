@@ -251,7 +251,7 @@ assert_contains "$out" "version-guard hook requoted" "requote alone: the rewrite
 if grep -q "wired the version-guard" <<<"$out"; then
     fail "requote alone: reported hooks as wired when none was added"
 fi
-# A requote is not a setup in progress: the commit step, not the setup steps.
+# A requote does not vendor: the commit step, not the setup steps.
 assert_contains "$out" "update claude-plugin-dev wiring" "requote alone: the re-run commit step"
 if grep -q "add claude-plugin-dev toolkit" <<<"$out"; then
     fail "requote alone: the setup steps are not printed"

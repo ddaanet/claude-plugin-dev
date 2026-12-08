@@ -286,9 +286,6 @@ else
     if [ "$requoted" -eq 1 ]; then
         added="$(grep -vxF -- "$hook_cmd" <<<"$added" || true)"
     fi
-    if grep -qxF -- "$hook_cmd" <<<"$added"; then
-        setup=1
-    fi
     # Write through the destination rather than `mv`-ing the mktemp file over
     # it: mktemp creates 0600, and mv carries that mode onto the consumer's
     # settings file. Redirection keeps an existing file's mode, ownership and
@@ -320,13 +317,11 @@ else
         echo "  - $c"
     done
     echo
-    # A run that vendored the toolkit or wired the version-guard is a setup in
-    # progress: a first install, or one that stopped after the vendoring. Any
-    # other run is on a plugin whose setup is done and changes only its wiring,
-    # so the setup steps do not apply and the first-install message would record
-    # a wiring change as the toolkit's addition. Only the version-guard counts:
-    # a hook a later release adds reaches every established consumer on its next
-    # re-run, and must not bring the setup steps back.
+    # The setup steps print on the run that vendors the toolkit, the one run that
+    # knows it is a first install: what a stopped first install leaves in the
+    # wiring, a consumer that removed a hook leaves too. Any other run asks for a
+    # commit of the files it wrote and points at the manual, which lists the
+    # setup steps for a plugin that has not finished them.
     if [ -n "$setup" ]; then
         echo "Next steps:"
         echo "  1. Define your precommit and prerelease recipes in justfile."
@@ -340,10 +335,9 @@ else
         echo "     repo root; without the copy the session starts without the plugin:"
         echo "     just dogfood"
     else
-        # Only the files this run changed: a consumer's own uncommitted edit to
-        # one it left alone must not ride the wiring commit.
         echo "Next step: commit the changes:"
         echo "     git add ${to_commit[*]}"
         echo "     git commit -m 'update claude-plugin-dev wiring'"
+        echo "If this plugin's setup is not finished, $TOOLKIT_PREFIX/README.md lists the remaining steps (the precommit and prerelease recipes, the dogfood launcher)."
     fi
 fi
