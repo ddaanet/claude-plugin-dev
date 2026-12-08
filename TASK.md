@@ -1,10 +1,12 @@
 ## Current task
 
-The 14 sibling consumers under /Users/david/code are on toolkit dist-v0.20.0
-with the 0.18.0 denyWrite entry committed in each. dev now carries a reviewed
-install.sh fix (5542c15..1ff03a5): a re-run prints a commit step naming only the
-files it wrote plus a pointer to plugin-dev/README.md, the first-install steps
-print only on the run that vendors, and the preflight refuses a missing jq or a
-non-object settings.json before vendoring. That fix reaches consumers only
-through a toolkit release. First action: offer my human partner the release of
-dev with edify:release, as a patch.
+The toolkit's hooks are moving into a Claude Code plugin rooted at
+`plugin-dev/`, replacing install.sh's `.claude/settings.json` wiring; TODO.md
+holds the steps and the settled decisions. The rename `toolkit/` to
+`plugin-dev/` has landed and been reviewed, with the `PLUGIN_DEV_SOURCE` marker
+the root justfile exports keeping this repo's shipped tree in check-size and
+check-refs scope. First action: write the plugin plan in `plans/` (hooks.json
+for version-guard and the two dogfood hooks, dogfood hooks rooted at
+`CLAUDE_PROJECT_DIR` behind the manifest check, install.sh's settings half
+removed, migration note, marketplace entry proposal) and show it to my human
+partner before any code.

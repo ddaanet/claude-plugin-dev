@@ -54,8 +54,9 @@ when a bullet and the tree disagree.
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root
   `plans/` is never read), and, given a `dist.include` or `--shipped`, one from
   a shipped file to an unshipped one. Reads every Markdown file on disk git does
-  not ignore, skipping `plugin-dev/`, root `plans/` and submodules; with a
-  `build` recipe, the `dist.include` paths are taken from a copy built through
+  not ignore, skipping `plugin-dev/` (unless `PLUGIN_DEV_SOURCE` is set, as this
+  repo's `justfile` sets it), root `plans/` and submodules; with a `build`
+  recipe, the `dist.include` paths are taken from a copy built through
   `dist-build.sh`, which it sources. This repo's `precommit` runs it with
   `--shipped plugin-dev`; consumers wire `precommit: check-refs`. Executable on
   disk, which `tests/dist-tree-test.sh` pins. Its two awk programs, the Markdown
@@ -63,11 +64,12 @@ when a bullet and the tree disagree.
   `plugin-dev/check-refs-parse.sh`, which it sources from its own directory.
 - `plugin-dev/check-size.sh` — refuses a file over the size cap: 20000 bytes as
   `wc -c` counts them, 10000 for a `SKILL.md` at any depth. Reads every file on
-  disk git does not ignore, skipping `plugin-dev/`, root `plans/`, lock files,
-  files marked `linguist-generated`, binaries, symlinks and submodules, plus
-  whatever a root `size.exempt` lists, one entry and its reason per line.
-  Uncached; consumers wire `precommit: check-refs check-size`. Executable on
-  disk, which `tests/dist-tree-test.sh` pins.
+  disk git does not ignore, skipping `plugin-dev/` (unless `PLUGIN_DEV_SOURCE`
+  is set), root `plans/`, lock files, files marked `linguist-generated`,
+  binaries, symlinks and submodules, plus whatever a root `size.exempt` lists,
+  one entry and its reason per line. Uncached; consumers wire
+  `precommit: check-refs check-size`. Executable on disk, which
+  `tests/dist-tree-test.sh` pins.
 - `plugin-dev/check-frontmatter.sh` — refuses a skill, agent or command whose
   frontmatter is missing, not YAML, or breaks the toolkit's field rules. Reads
   `skills/*/SKILL.md` and `agents/` and `commands/` `.md` files git does not
@@ -79,7 +81,7 @@ when a bullet and the tree disagree.
   `precommit` does not run it.
 - `plugin-dev/check-modes.sh` — refuses a script that starts with `#!` and lacks
   the execute bit. Checks the directory it lives in, the vendored copy in a
-  consumer and `plugin-dev/` here, from anywhere in the work tree and with no
+  consumer and the source tree here, from anywhere in the work tree and with no
   arguments. Reads the files git does not ignore from disk and tests each with
   `[ -x ]`, so a file flipped to 644 by a consumer commit after vendoring is
   caught. Uncached; consumers wire
@@ -89,7 +91,8 @@ when a bullet and the tree disagree.
 - `plugin-dev/exempt-list.sh` — sourced by `check-size.sh` and `check-refs.sh`
   from their own directory, executable like every shipped file that starts with
   `#!`: the one reader of `size.exempt` and `refs.exempt`, and the scope rule
-  both apply (`plugin-dev/` and root `plans/` as whole leading components).
+  both apply (`plugin-dev/` and root `plans/` as whole leading components, with
+  `plugin-dev/` kept in scope when `PLUGIN_DEV_SOURCE` is non-empty).
   `dist.sh`'s `dist.include` reader stays its own.
 - `plugin-dev/dist-build.sh` — sourced by `dogfood.sh` on its `sync` path, by
   `dist.sh tree` and by `check-refs.sh`, from their own directory, executable
