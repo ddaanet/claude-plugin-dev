@@ -2,7 +2,7 @@
 
 # The toolkit's own gate sentinels, imported from the source tree rather than a
 # vendored copy, so `precommit` dogfoods the file it ships.
-import 'toolkit/gates.just'
+import 'plugin-dev/gates.just'
 
 # The tools `precommit`'s verdict depends on that no input file pins: a new
 # shellcheck can find new problems, and every suite runs under bash, git, jq and
@@ -39,10 +39,10 @@ precommit:
         echo "precommit: the formatters changed staged files listed above; review and stage them, then commit again" >&2
         exit 1
     fi
-    shellcheck -x toolkit/*.sh toolkit/bin/claude scripts/*.sh
-    bash toolkit/check-refs.sh --shipped toolkit
-    bash toolkit/check-size.sh
-    bash toolkit/check-modes.sh
+    shellcheck -x plugin-dev/*.sh plugin-dev/bin/claude scripts/*.sh
+    bash plugin-dev/check-refs.sh --shipped plugin-dev
+    bash plugin-dev/check-size.sh
+    bash plugin-dev/check-modes.sh
     # Every suite under tests/ is syntax-checked and run by glob, so a suite
     # added there is gated without a second list to edit. `bash -n` takes one
     # script, hence the loop.
@@ -71,11 +71,11 @@ release bump='patch': prerelease
 resume-release:
     bash scripts/self-release.sh --resume
 
-# List sibling repos whose vendored plugin-dev is older than toolkit/VERSION.
+# List sibling repos whose vendored plugin-dev is older than plugin-dev/VERSION.
 outdated-consumers:
     #!/usr/bin/env bash
     set -euo pipefail
-    current=$(cat toolkit/VERSION)
+    current=$(cat plugin-dev/VERSION)
     found=0
     for version_file in ../*/plugin-dev/VERSION; do
         [ -f "$version_file" ] || continue
@@ -353,7 +353,7 @@ _import-check:
 
     stub() {
         mkdir "$tmp/$1"
-        printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nevals:\n    @echo stub-evals\n\n%b" \
+        printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nevals:\n    @echo stub-evals\n\n%b" \
             "$PWD" "$2" > "$tmp/$1/justfile"
     }
 
@@ -427,7 +427,7 @@ _import-check:
     # `release.just` (no name defined by both), leave the release chain as it
     # was, and expose the prolog a shebang recipe interpolates.
     stub both "prerelease: precommit\n"
-    printf "import '%s/toolkit/gates.just'\n" "$PWD" >> "$tmp/both/justfile"
+    printf "import '%s/plugin-dev/gates.just'\n" "$PWD" >> "$tmp/both/justfile"
     check both stub-precommit
     out=$(just --justfile "$tmp/both/justfile" --evaluate plugin_dev_gate_prolog)
     grep -q '^sentinel-guard () {' <<< "$out" \

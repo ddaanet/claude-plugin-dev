@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-refs.sh against real git repos in a temp dir.
+# End-to-end test of plugin-dev/check-refs.sh against real git repos in a temp dir.
 #
 # Scope: what counts as a reference -- inline links, images and reference
 # definitions with a relative target; and what does not -- fenced code, inline
@@ -21,7 +21,7 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-refs.sh"
+check="$repo_root/plugin-dev/check-refs.sh"
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_NOSYSTEM=1

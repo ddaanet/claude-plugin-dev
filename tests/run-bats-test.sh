@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests toolkit/run-bats.sh, the quiet bats runner, against a stub `bats` on
+# Tests plugin-dev/run-bats.sh, the quiet bats runner, against a stub `bats` on
 # PATH: the stub prints a canned TAP stream and exits with a canned status, so
 # each scenario fixes exactly what the runner is handed and checks only what it
 # does with it. The runner's job is a summary: a green run is one line and no
@@ -11,7 +11,7 @@ set -euo pipefail
 
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-runner="$repo_root/toolkit/run-bats.sh"
+runner="$repo_root/plugin-dev/run-bats.sh"
 
 failures=0
 fail() {

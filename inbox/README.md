@@ -12,6 +12,6 @@ Triaging an inbox file usually means acting on it and deleting it, or promoting
 it into `plans/` if it becomes work this repo will schedule.
 
 Not shipped: the repo root is this repo's working environment, and only
-`toolkit/` reaches a consumer.
+`plugin-dev/` reaches a consumer.
 
 Git does not track empty directories, which is why this file exists.

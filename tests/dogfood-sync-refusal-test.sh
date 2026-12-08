@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/dogfood.sh sync against real git repos in a temp
+# End-to-end test of plugin-dev/dogfood.sh sync against real git repos in a temp
 # dir: what it refuses or aborts on, and how it reports a git or rsync failure.
 # Each scenario builds a consumer fixture and runs the script as a consumer
 # would, from its vendored spot at plugin-dev/dogfood.sh. The copy behaviour is
@@ -78,8 +78,8 @@ make_consumer() {
     printf '{"name":"fixture","version":"1.0.0"}\n' > "$consumer/.claude-plugin/plugin.json"
     printf '/dist/plugin/\n' > "$consumer/.gitignore"
     printf '# demo skill\n' > "$consumer/skills/demo/SKILL.md"
-    cp "$repo_root/toolkit/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
-    cp "$repo_root/toolkit/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
+    cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
+    cp "$repo_root/plugin-dev/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
     commit_all
 }
 

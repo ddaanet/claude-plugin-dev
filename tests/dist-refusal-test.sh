@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/dist.sh against real git repos in a temp dir: the
+# End-to-end test of plugin-dev/dist.sh against real git repos in a temp dir: the
 # dist.include allowlist, the five subcommands (enabled, tree, validate, commit,
 # paths), their refusals and their warnings. Each scenario builds a fixture
 # plugin repo and runs the script from inside it. `claude` is a stub on PATH
@@ -23,7 +23,7 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-dist="$repo_root/toolkit/dist.sh"
+dist="$repo_root/plugin-dev/dist.sh"
 
 # Keep the host's git identity and config out of the fixtures.
 export GIT_CONFIG_GLOBAL=/dev/null

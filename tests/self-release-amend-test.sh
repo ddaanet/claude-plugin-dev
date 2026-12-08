@@ -5,7 +5,7 @@
 #
 # Scope: a release commit amended after its push failed, against
 # docs/references/recovery.md's advice not to. A local dist tag cut from the OLD
-# toolkit/ tree must not be published for the amended tag: the resume refuses
+# plugin-dev/ tree must not be published for the amended tag: the resume refuses
 # and the hint deletes it.
 #
 # The failed push is real: origin's pre-receive hook rejects while a flag file
@@ -116,15 +116,15 @@ STUB
         "$reject" > "$repo-origin.git/hooks/pre-receive"
     chmod +x "$repo-origin.git/hooks/pre-receive"
 
-    mkdir -p "$repo/toolkit"
-    printf '0.1.0\n' > "$repo/toolkit/VERSION"
-    printf '# shipped manual\n' > "$repo/toolkit/README.md"
+    mkdir -p "$repo/plugin-dev"
+    printf '0.1.0\n' > "$repo/plugin-dev/VERSION"
+    printf '# shipped manual\n' > "$repo/plugin-dev/README.md"
     printf 'this file is the dev environment, not the dist tree\n' > "$repo/ROOT-ONLY.md"
     git -C "$repo" add -A
     git -C "$repo" commit -qm "init"
     git -C "$repo" tag -a v0.1.0 -m "Release 0.1.0"
     local dist_sha
-    dist_sha=$(git -C "$repo" subtree split -q --prefix=toolkit v0.1.0)
+    dist_sha=$(git -C "$repo" subtree split -q --prefix=plugin-dev v0.1.0)
     git -C "$repo" tag -a dist-v0.1.0 -m "Dist 0.1.0" "$dist_sha"
     git -C "$repo" push -q -u origin main
     git -C "$repo" push -q origin v0.1.0 dist-v0.1.0
@@ -142,7 +142,7 @@ failed_release() {
     # $1=label — `release minor` run for real, its push to main refused. Leaves
     # what the script leaves: the release commit, both tags, local main at it.
     # Also asserts what the dist-tree check rests on: a clean release's dist
-    # tag has the tree of the tag's toolkit/.
+    # tag has the tree of the tag's plugin-dev/.
     : > "$reject"
     run minor
     rm -f "$reject"
@@ -151,23 +151,23 @@ failed_release() {
     old_sha=$(rev "refs/tags/v0.2.0^{commit}")
     [ -n "$old_sha" ] || fail "$1: fixture: no v0.2.0 after the failed release"
     assert_eq "$(rev refs/heads/main)" "$old_sha" "$1: fixture: main fast-forwarded to the release"
-    assert_eq "$(rev "dist-v0.2.0^{tree}")" "$(rev v0.2.0:toolkit)" "$1: a clean release's dist tree is the tag's toolkit"
+    assert_eq "$(rev "dist-v0.2.0^{tree}")" "$(rev v0.2.0:plugin-dev)" "$1: a clean release's dist tree is the tag's toolkit"
 }
 
 amend_release() {
-    # Amends the release commit on the checked-out branch so toolkit/ differs,
+    # Amends the release commit on the checked-out branch so plugin-dev/ differs,
     # and re-tags v0.2.0 on it by hand, as recovery.md advises against. The
     # suite runs on main, so the amend moves main with HEAD; dist-v0.2.0 is
     # left on the tree split before the amend.
     local old_toolkit
-    old_toolkit=$(rev v0.2.0:toolkit)
-    printf '# amended manual\n' > "$repo/toolkit/README.md"
-    git -C "$repo" add toolkit/README.md
+    old_toolkit=$(rev v0.2.0:plugin-dev)
+    printf '# amended manual\n' > "$repo/plugin-dev/README.md"
+    git -C "$repo" add plugin-dev/README.md
     git -C "$repo" commit -q --amend --no-edit
     git -C "$repo" tag -d v0.2.0 >/dev/null
     git -C "$repo" tag -a v0.2.0 -m "Release 0.2.0"
-    [ "$(rev HEAD:toolkit)" != "$old_toolkit" ] \
-        || fail "fixture: the amend left toolkit/ as it was, so a stale dist tag would go unseen"
+    [ "$(rev HEAD:plugin-dev)" != "$old_toolkit" ] \
+        || fail "fixture: the amend left plugin-dev/ as it was, so a stale dist tag would go unseen"
     assert_eq "$(rev "refs/tags/v0.2.0^{commit}")" "$(rev HEAD)" "fixture: v0.2.0 re-tagged on the amended commit"
 }
 
@@ -195,15 +195,15 @@ hint_commands=$(grep -E '^ +git tag -d ' <<<"$out" || true)
     || fail "hint followed: the printed command failed: $hint_commands"
 run --resume
 assert_eq "$rc" 0 "hint followed: exit status"
-assert_eq "$(rev "dist-v0.2.0^{tree}")" "$(rev HEAD:toolkit)" "hint followed: dist tree is the amended toolkit"
+assert_eq "$(rev "dist-v0.2.0^{tree}")" "$(rev HEAD:plugin-dev)" "hint followed: dist tree is the amended toolkit"
 assert_eq "$(origin_sha refs/tags/dist-v0.2.0)" "$(rev refs/tags/dist-v0.2.0)" "hint followed: dist tag published"
 assert_eq "$(origin_sha refs/heads/main)" "$(rev HEAD)" "hint followed: origin main is the amended commit"
 
-echo "=== a dist tag matching its tag is kept when HEAD's toolkit/ moved on ==="
+echo "=== a dist tag matching its tag is kept when HEAD's plugin-dev/ moved on ==="
 new_sandbox
 failed_release "matching dist"
 dist_before=$(rev refs/tags/dist-v0.2.0)
-commit_in_repo toolkit/later.md "after the release, inside toolkit/"
+commit_in_repo plugin-dev/later.md "after the release, inside plugin-dev/"
 run --resume
 assert_eq "$rc" 0 "matching dist, later toolkit work: exit status"
 assert_eq "$(rev refs/tags/dist-v0.2.0)" "$dist_before" "matching dist, later toolkit work: the dist tag is kept"

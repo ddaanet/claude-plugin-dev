@@ -11,7 +11,7 @@
 # `dist_tag`, `latest_tag`, `bump`) directly rather than through arguments.
 
 common_preflight() {
-    # The `memory` gitlink is excluded, as toolkit/release-preflight.sh's
+    # The `memory` gitlink is excluded, as plugin-dev/release-preflight.sh's
     # tree_is_clean excludes the gitlore memory submodule: it rests ahead of
     # HEAD until the next parent commit records it (gitlore-commit stages it).
     # Written literally -- this repo is one known repo, not a consumer the
@@ -49,13 +49,13 @@ common_preflight() {
         "$main_branch"|dev) ;;
         *) die "must be on $main_branch or dev (currently $branch)" ;;
     esac
-    [ -f toolkit/VERSION ] || die "toolkit/VERSION file missing"
-    file_version=$(tr -d '[:space:]' < toolkit/VERSION)
+    [ -f plugin-dev/VERSION ] || die "plugin-dev/VERSION file missing"
+    file_version=$(tr -d '[:space:]' < plugin-dev/VERSION)
     # Leading zeros are rejected, not merely tolerated: `$((08))` is a base
     # error, so a padded component would crash the bump arithmetic below
     # instead of refusing here.
     [[ "$file_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
-        || die "toolkit/VERSION is not X.Y.Z: '$file_version'"
+        || die "plugin-dev/VERSION is not X.Y.Z: '$file_version'"
     # A plain fetch: origin's main is read below, and git's tag following can
     # bring back a tag this clone lacks. resume_preflight judges a tag by its
     # commit, not by how it arrived.
@@ -84,7 +84,7 @@ origin_main_preflight() {
 
 require_prior_release_published() {
     # The gap this closes. After the release commit and both tags land locally,
-    # a failed push leaves toolkit/VERSION equal to the newest tag -- so the
+    # a failed push leaves plugin-dev/VERSION equal to the newest tag -- so the
     # drift guard passes, the "tag already exists" guard passes (it asks about
     # the NEXT version's tags), and a re-run publishes the next version while
     # this one stays stranded, tagged and unreleased, with nothing refusing it.
@@ -136,7 +136,7 @@ release_preflight() {
     # failed listing's status vanish into grep's, and a grep matching nothing
     # in an empty repo would still report success.
     #
-    # This duplicates the three-line tag-listing toolkit/release.sh also does
+    # This duplicates the three-line tag-listing plugin-dev/release.sh also does
     # for a plugin consumer's own tags. That is intentional, not an oversight:
     # this file's header explains why the two scripts share no code, and three
     # lines of listing is not worth a shared flow branching on which release
@@ -146,18 +146,18 @@ release_preflight() {
         # grep exits 1 for a clean no-match -- a repo holding no release tag
         # yet -- and non-1 for a real error. Only the first is a value: folding
         # an error into the empty case would leave $latest_tag empty, skip the
-        # drift guard below, and release from whatever toolkit/VERSION holds
+        # drift guard below, and release from whatever plugin-dev/VERSION holds
         # over a listing this function could not read. Same distinction
-        # toolkit/release.sh's semver_tags draws with `[ "$?" -eq 1 ]`.
+        # plugin-dev/release.sh's semver_tags draws with `[ "$?" -eq 1 ]`.
         [ "$?" -eq 1 ] || die "could not filter the tag listing -- nothing was done"
         latest_tag=""
     }
     latest_tag=${latest_tag#v}
     if [ -n "$latest_tag" ] && [ "$file_version" != "$latest_tag" ]; then
         # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
-        printf 'hint: toolkit/VERSION holds the LAST released version. `just release` bumps from there.\n' >&2
+        printf 'hint: plugin-dev/VERSION holds the LAST released version. `just release` bumps from there.\n' >&2
         printf '      revert any manual VERSION bump and re-run.\n' >&2
-        die "toolkit/VERSION ($file_version) does not match latest tag (v$latest_tag)"
+        die "plugin-dev/VERSION ($file_version) does not match latest tag (v$latest_tag)"
     fi
     require_prior_release_published
     IFS=. read -r maj min pat <<< "$file_version"
@@ -185,13 +185,13 @@ resume_preflight() {
         printf 'hint: no release was started at %s.\n' "$V" >&2
         # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
         printf '      run `just release <bump>` instead.\n' >&2
-        die "no tag $tag for toolkit/VERSION $V"
+        die "no tag $tag for plugin-dev/VERSION $V"
     }
     # A tag off HEAD's history would move main, and publish, off the branch the next release is cut from.
     git merge-base --is-ancestor "$tag^{commit}" HEAD || {
         local release_sha
-        # Only a release changes toolkit/VERSION, so this is the release commit as the branch now has it.
-        release_sha=$(git log -1 --format=%H -- toolkit/VERSION)
+        # Only a release changes plugin-dev/VERSION, so this is the release commit as the branch now has it.
+        release_sha=$(git log -1 --format=%H -- plugin-dev/VERSION)
         printf 'hint: %s names a commit %s does not carry, as after an amend or rebase of the release commit.\n' "$tag" "$branch" >&2
         printf '      if %s is not on origin, these commands re-tag it:\n' "$tag" >&2
         printf '        git tag -d %s %s; git tag -a %s -m "Release %s" %s\n' "$tag" "$dist_tag" "$tag" "$V" "$release_sha" >&2

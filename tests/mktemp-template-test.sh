@@ -24,7 +24,7 @@
 # Residual bound: only a `$(mktemp ...)` command substitution is read, on one
 # line, up to the end of its template. A backticked call, one whose output goes to
 # a file, and anything after the template in the same substitution are not seen.
-# An extensionless script such as `toolkit/bin/claude` is not read. A template
+# An extensionless script such as `plugin-dev/bin/claude` is not read. A template
 # with no directory, such as `name.XXXXXX`, is admitted.
 #
 # Usage: bash tests/mktemp-template-test.sh   (run from repo root)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-refs.sh against real git repos in a temp dir.
+# End-to-end test of plugin-dev/check-refs.sh against real git repos in a temp dir.
 #
 # Scope: shipped stays shipped -- with a dist.include, a reference from a
 # shipped file must reach a shipped file that exists, exemptions aside; no
@@ -20,7 +20,7 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-refs.sh"
+check="$repo_root/plugin-dev/check-refs.sh"
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_NOSYSTEM=1
@@ -172,15 +172,15 @@ assert_contains "$err" "has a .. component" "malformed dist.include: dist.sh's r
 
 echo "=== --shipped replaces dist.include ==="
 mk_plugin
-put toolkit/README.md '[man](manual/a.md) [repo](../docs/design.md)'
-put toolkit/manual/a.md '[back](../README.md)'
-put README.md '[hub](docs/design.md) [kit](toolkit/README.md)'
-run_check --shipped toolkit
+put plugin-dev/README.md '[man](manual/a.md) [repo](../docs/design.md)'
+put plugin-dev/manual/a.md '[back](../README.md)'
+put README.md '[hub](docs/design.md) [kit](plugin-dev/README.md)'
+run_check --shipped plugin-dev
 assert_eq "$rc" "1" "--shipped: exit code"
-assert_contains "$err" "toolkit/README.md:1: ../docs/design.md — is not shipped" "--shipped: the listed tree is checked"
+assert_contains "$err" "plugin-dev/README.md:1: ../docs/design.md — is not shipped" "--shipped: the listed tree is checked"
 assert_not_contains "$err" "README.md:1: docs/design.md" "--shipped: dist.include's README.md is no longer shipped"
-put toolkit/README.md '[man](manual/a.md)'
-run_check --shipped toolkit/ .claude-plugin
+put plugin-dev/README.md '[man](manual/a.md)'
+run_check --shipped plugin-dev/ .claude-plugin
 assert_eq "$rc" "0" "--shipped, two paths: exit code"
 assert_contains "$out" "shipped stays shipped" "--shipped, two paths: the check ran"
 

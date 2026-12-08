@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests which files toolkit/gates.just hashes, end to end: a fixture consumer
+# Tests which files plugin-dev/gates.just hashes, end to end: a fixture consumer
 # vendors the file at plugin-dev/ and defines shebang recipes opening with the
 # prolog, and each scenario runs the real `just` recipe and reads what it did. A
 # gate's checks are a line appended to a run log outside the repo, so "the checks
@@ -71,7 +71,7 @@ mk_consumer() {
     printf 's\n' > "$repo/sub/s.txt"
     printf 'o\n' > "$repo/other.txt"
     printf 'tool\n' > "$repo/plugin-dev/tool.sh"
-    cp "$repo_root/toolkit/gates.just" "$repo/plugin-dev/gates.just"
+    cp "$repo_root/plugin-dev/gates.just" "$repo/plugin-dev/gates.just"
     cat > "$repo/$name" <<'JUSTFILE'
 import 'plugin-dev/gates.just'
 

@@ -108,22 +108,22 @@ assert_clean_vendor() {
 }
 
 # Advances the fixture toolkit repo (shaped like this repo: a `memory`
-# submodule mounted at top level, consumer-facing files under toolkit/) by one
+# submodule mounted at top level, consumer-facing files under plugin-dev/) by one
 # commit and cuts both tags a real toolkit release cuts.
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
-    mkdir -p "$toolkit/toolkit"
-    printf '%s\n' "$version" > "$toolkit/toolkit/VERSION"
+    mkdir -p "$toolkit/plugin-dev"
+    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
     # The vendored copy is what executes a consumer's update, so ship the
     # real update.sh under test into the fixture's dist lineage.
-    cp "$repo_root/toolkit/update.sh" "$toolkit/toolkit/"
+    cp "$repo_root/plugin-dev/update.sh" "$toolkit/plugin-dev/"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
-    # The dist tag is what consumers vendor: `git subtree split --prefix=toolkit`
-    # yields a ref whose ROOT is toolkit/, so it carries neither the `memory`
+    # The dist tag is what consumers vendor: `git subtree split --prefix=plugin-dev`
+    # yields a ref whose ROOT is plugin-dev/, so it carries neither the `memory`
     # gitlink nor anything else from the toolkit's working environment.
-    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=toolkit | tail -1)"
+    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
     git -C "$toolkit" tag "dist-$tag" "$dist_sha"
 }
 
@@ -197,7 +197,7 @@ make_toolkit_release "$toolkit" v2 1.0.1
 
 # A consumer justfile importing THIS repo's real release.just, so the recipe
 # under test is the one about to ship, not a copy.
-printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
     "$repo_root" > "$consumer/justfile"
 
 run_in "$consumer" allow_file just --set toolkit_url "$toolkit" update-plugin-dev dist-v2
@@ -217,7 +217,7 @@ new_sandbox
 # unreachable, so it is asserted rather than assumed.
 run_in "$consumer" allow_file git subtree add --prefix=plugin-dev "$toolkit" dist-v1 --squash
 assert_eq "$rc" "0" "vendor for the update-side refusal checks"
-printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
     "$repo_root" > "$consumer/justfile"
 git -C "$consumer" add -A
 git -C "$consumer" commit -qm "consumer: vendor + justfile"
@@ -239,7 +239,7 @@ new_sandbox
 run_in "$consumer" allow_file git subtree add --prefix=plugin-dev "$toolkit" dist-v1 --squash
 assert_eq "$rc" "0" "vendor for the no-ref update scenario"
 make_toolkit_release "$toolkit" v2 1.0.1
-printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
     "$repo_root" > "$consumer/justfile"
 
 run_in "$consumer" allow_file just --set toolkit_url "$toolkit" update-plugin-dev
@@ -262,14 +262,14 @@ assert_eq "$rc" "0" "vendor for the migration-notes scenario"
 
 # Notes ship inside the dist lineage. v1.0.0's note lands in the pulled tree
 # too, which is what keeps the below-range assertion non-vacuous.
-mkdir -p "$toolkit/toolkit/migrations"
-printf 'NOTE-1.0.0\n' > "$toolkit/toolkit/migrations/v1.0.0.md"
-printf 'NOTE-1.0.1\n' > "$toolkit/toolkit/migrations/v1.0.1.md"
+mkdir -p "$toolkit/plugin-dev/migrations"
+printf 'NOTE-1.0.0\n' > "$toolkit/plugin-dev/migrations/v1.0.0.md"
+printf 'NOTE-1.0.1\n' > "$toolkit/plugin-dev/migrations/v1.0.1.md"
 make_toolkit_release "$toolkit" v2 1.0.1
-printf 'NOTE-1.0.2\n' > "$toolkit/toolkit/migrations/v1.0.2.md"
+printf 'NOTE-1.0.2\n' > "$toolkit/plugin-dev/migrations/v1.0.2.md"
 make_toolkit_release "$toolkit" v3 1.0.2
 
-printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
     "$repo_root" > "$consumer/justfile"
 
 run_in "$consumer" allow_file just --set toolkit_url "$toolkit" update-plugin-dev dist-v3
@@ -292,15 +292,15 @@ new_sandbox
 run_in "$consumer" allow_file git subtree add --prefix=plugin-dev "$toolkit" dist-v1 --squash
 assert_eq "$rc" "0" "vendor for the no-incoming-VERSION scenario"
 
-mkdir -p "$toolkit/toolkit/migrations"
-printf 'NOTE-1.0.1\n' > "$toolkit/toolkit/migrations/v1.0.1.md"
-rm "$toolkit/toolkit/VERSION"
+mkdir -p "$toolkit/plugin-dev/migrations"
+printf 'NOTE-1.0.1\n' > "$toolkit/plugin-dev/migrations/v1.0.1.md"
+rm "$toolkit/plugin-dev/VERSION"
 git -C "$toolkit" add -A
 git -C "$toolkit" commit -qm "toolkit: notes, no VERSION"
 git -C "$toolkit" tag v1.0.1
-git -C "$toolkit" tag dist-v1.0.1 "$(git -C "$toolkit" subtree split -q --prefix=toolkit | tail -1)"
+git -C "$toolkit" tag dist-v1.0.1 "$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
 
-printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
     "$repo_root" > "$consumer/justfile"
 
 run_in "$consumer" allow_file just --set toolkit_url "$toolkit" update-plugin-dev dist-v1.0.1
@@ -321,7 +321,7 @@ else
     run_in "$consumer" allow_file git subtree add --prefix=plugin-dev "$toolkit" dist-v1 --squash
     assert_eq "$rc" "0" "vendor for the unwritable-prefix scenario"
     make_toolkit_release "$toolkit" v1.0.1 1.0.1
-    printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+    printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
         "$repo_root" > "$consumer/justfile"
     git -C "$consumer" add justfile
     git -C "$consumer" commit -qm "consumer: justfile"

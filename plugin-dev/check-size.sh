@@ -5,7 +5,7 @@
 # all of its bytes, whitespace and newlines included, as `wc -c` counts them.
 # Exemptions are listed one per line in the root size.exempt, each with a reason.
 #
-# Usage: bash toolkit/check-size.sh   (no arguments, from anywhere in the tree)
+# Usage: bash plugin-dev/check-size.sh   (no arguments, from anywhere in the tree)
 # Exit 0 prints one sign-off line on stdout. Exit 1 prints one stderr line per
 # failure, and a hint after any overage.
 

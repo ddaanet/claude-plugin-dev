@@ -55,11 +55,11 @@ checked and an ignored one is not.
 ## Scope: the directory it lives in
 
 The check reads the directory the script sits in, resolved from its own
-location: the vendored `plugin-dev/` in a consumer, `toolkit/` here. It takes no
-arguments and runs from anywhere in the work tree. A consumer's own scripts are
-not its concern, since the toolkit has no claim on how a consumer modes them,
-and a path argument would invite the call that checks the wrong tree. Symlinks
-and anything that is not a regular file are skipped.
+location: the vendored `plugin-dev/` in a consumer, `plugin-dev/` here. It takes
+no arguments and runs from anywhere in the work tree. A consumer's own scripts
+are not its concern, since the toolkit has no claim on how a consumer modes
+them, and a path argument would invite the call that checks the wrong tree.
+Symlinks and anything that is not a regular file are skipped.
 
 **Uncached.** It is a `precommit` dependency, so it runs before any guarded
 body, at the cost of one listing and a two-byte read per file.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the guards in toolkit/gates.just that stop a gate from recording a pass
+# Tests the guards in plugin-dev/gates.just that stop a gate from recording a pass
 # it cannot vouch for, and the refusals that stop a misused prolog: inputs that
 # move during a run, a hash that cannot be computed, the tool-version list, a
 # second gate in one recipe body, a record with no guard, and bad arguments
@@ -154,7 +154,7 @@ topcaret:
     echo ran >> "$RUN_LOG"
 JUSTFILE
     mkdir -p "$repo/plugin-dev"
-    cp "$repo_root/toolkit/gates.just" "$repo/plugin-dev/gates.just"
+    cp "$repo_root/plugin-dev/gates.just" "$repo/plugin-dev/gates.just"
 }
 
 # run_gate <recipe> [VAR=value...]: runs the recipe in $repo; sets $out (stdout

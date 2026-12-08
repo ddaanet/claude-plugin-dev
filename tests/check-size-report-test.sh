@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-size.sh against real git repos in a temp dir.
+# End-to-end test of plugin-dev/check-size.sh against real git repos in a temp dir.
 #
 # Scope: what the run says. The exact `oversized-file:` lines for both caps
 # (SKILL.md hubs at any depth), LC_ALL=C path order, counts equal to
@@ -24,7 +24,7 @@ unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 unset PLUGIN_DEV_SOURCE
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-size.sh"
+check="$repo_root/plugin-dev/check-size.sh"
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_NOSYSTEM=1

@@ -103,19 +103,19 @@ assert_clean_vendor() {
 }
 
 # Advances the fixture toolkit repo (shaped like this repo: a `memory`
-# submodule mounted at top level, consumer-facing files under toolkit/) by one
+# submodule mounted at top level, consumer-facing files under plugin-dev/) by one
 # commit and cuts both tags a real toolkit release cuts.
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
-    mkdir -p "$toolkit/toolkit"
-    printf '%s\n' "$version" > "$toolkit/toolkit/VERSION"
+    mkdir -p "$toolkit/plugin-dev"
+    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
-    # The dist tag is what consumers vendor: `git subtree split --prefix=toolkit`
-    # yields a ref whose ROOT is toolkit/, so it carries neither the `memory`
+    # The dist tag is what consumers vendor: `git subtree split --prefix=plugin-dev`
+    # yields a ref whose ROOT is plugin-dev/, so it carries neither the `memory`
     # gitlink nor anything else from the toolkit's working environment.
-    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=toolkit | tail -1)"
+    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
     git -C "$toolkit" tag "dist-$tag" "$dist_sha"
 }
 
@@ -213,7 +213,7 @@ empty_entries() {
 echo "=== install.sh: a legacy unquoted version-guard entry is requoted in place ==="
 legacy_fixture "$(jq -n --argjson e "$(legacy_entry 'Write|Edit' "$legacy_cmd")" \
     '{permissions: {allow: ["Bash(ls:*)"]}, hooks: {PreToolUse: [{hooks: [{type: "command", command: "echo consumer-hook"}]}, $e]}}')"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "legacy only: exit code"
 assert_eq "$(vg_entries "$settings_json")" "Write|Edit=$vg_cmd" \
     "legacy only: one version-guard entry, quoted, under the same matcher"
@@ -223,7 +223,7 @@ assert_eq "$(jq '[.hooks.PreToolUse[] | .hooks[]? | select(.command == "echo con
 assert_eq "$(jq -r '.permissions.allow[0]' "$settings_json")" "Bash(ls:*)" \
     "legacy only: the consumer's permissions survive"
 cp "$settings_json" "$sandbox/settings.migrated"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "second run after migration: exit code"
 if ! cmp -s "$sandbox/settings.migrated" "$settings_json"; then
     fail "second run after migration: settings.json changed"
@@ -232,7 +232,7 @@ assert_contains "$out" "already installed, nothing to do" "second run after migr
 
 echo "=== install.sh: a legacy entry the consumer rescoped keeps its matcher ==="
 legacy_fixture "$(jq -n --argjson e "$(legacy_entry 'Bash' "$legacy_cmd")" '{hooks: {PreToolUse: [$e]}}')"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "rescoped legacy: exit code"
 assert_eq "$(vg_entries "$settings_json")" "Bash=$vg_cmd" \
     "rescoped legacy: rewritten under the consumer's matcher, no entry added under Write|Edit"
@@ -244,7 +244,7 @@ legacy_fixture "$(jq -n \
     --argjson pt "$(legacy_entry 'Write|Edit|NotebookEdit' "$pretool_cmd")" \
     --argjson ss "$(jq -n --arg c "$session_cmd" '{hooks: [{type: "command", command: $c}]}')" \
     '{hooks: {PreToolUse: [$vg, $pt], SessionStart: [$ss]}}')"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "requote alone: exit code"
 assert_eq "$(vg_entries "$settings_json")" "Write|Edit=$vg_cmd" "requote alone: the entry is quoted"
 assert_contains "$out" "version-guard hook requoted" "requote alone: the rewrite is reported"
@@ -265,7 +265,7 @@ legacy_fixture "$(jq -n \
     --argjson shared "$(legacy_entry 'Write|Edit' 'echo consumer-hook' "$legacy_cmd")" \
     --argjson quoted "$(legacy_entry 'Edit' "$vg_cmd")" \
     '{hooks: {PreToolUse: [$shared, $quoted]}}')"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "legacy beside quoted, shared entry: exit code"
 assert_eq "$(vg_entries "$settings_json")" "Edit=$vg_cmd" \
     "legacy beside quoted, shared entry: one entry left, the quoted one, under its own matcher"
@@ -276,14 +276,14 @@ legacy_fixture "$(jq -n \
     --argjson alone "$(legacy_entry 'Write|Edit' "$legacy_cmd")" \
     --argjson quoted "$(legacy_entry 'Write|Edit' "$vg_cmd")" \
     '{hooks: {PreToolUse: [$alone, $quoted]}}')"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "legacy beside quoted, lone entry: exit code"
 assert_eq "$(vg_entries "$settings_json")" "Write|Edit=$vg_cmd" \
     "legacy beside quoted, lone entry: one entry left, the quoted one"
 assert_eq "$(empty_entries "$settings_json")" "0" \
     "legacy beside quoted, lone entry: no entry is left with an empty hooks array"
 cp "$settings_json" "$sandbox/settings.migrated"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 if ! cmp -s "$sandbox/settings.migrated" "$settings_json"; then
     fail "legacy beside quoted, lone entry: a second run changed settings.json"
 fi
@@ -299,7 +299,7 @@ mv "$consumer" "$spaced"
 settings_json="$spaced/.claude/settings.json"
 # shellcheck disable=SC2016  # the stub expands CLAUDE_PROJECT_DIR when it runs
 printf '#!/usr/bin/env bash\nprintf ran > "$CLAUDE_PROJECT_DIR/vg.ran"\n' > "$spaced/plugin-dev/version-guard.sh"
-run_in "$spaced" bash "$repo_root/toolkit/install.sh"
+run_in "$spaced" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "spaced path: install exit code"
 written="$(jq -r '[.hooks.PreToolUse[]? | .hooks[]? | .command | select(contains("version-guard.sh"))] | first // "false"' "$settings_json")"
 run_in "$sandbox" env CLAUDE_PROJECT_DIR="$spaced" sh -c "$legacy_cmd"
@@ -318,7 +318,7 @@ printf '{"permissions": {\n' > "$consumer/.claude/settings.json"
 git -C "$consumer" add -A
 git -C "$consumer" commit -qm "consumer: manifest + broken settings"
 
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 if [ "$rc" -eq 0 ]; then fail "install.sh accepted a malformed settings.json"; fi
 assert_contains "$out" "parse error" "malformed settings.json refusal carries jq's parse error"
 if [ -d "$consumer/plugin-dev" ]; then fail "install.sh vendored despite the malformed settings.json"; fi
@@ -333,7 +333,7 @@ mkdir -p "$consumer/.claude-plugin" "$consumer/.claude" "$consumer/plugin-dev"
 printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$consumer/.claude-plugin/plugin.json"
 printf '{"hooks": {"PreToolUse": {"matcher": "Bash"}}}\n' > "$consumer/.claude/settings.json"
 cp "$consumer/.claude/settings.json" "$sandbox/settings.before"
-run_in "$consumer" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" bash "$repo_root/plugin-dev/install.sh"
 if [ "$rc" -eq 0 ]; then fail "install.sh reported success over a settings.json it could not wire"; fi
 assert_contains "$out" "could not wire the hooks into .claude/settings.json — nothing written." \
     "an unwirable settings.json is reported"

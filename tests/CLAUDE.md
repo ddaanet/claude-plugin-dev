@@ -73,14 +73,15 @@ command's optional), which files are read and the sign-off counts, and the
 interpreter resolution, `.venv/bin/python3` before PATH, and the refusal when
 neither imports PyYAML), `doc-sync-test.sh` (the install/update command blocks
 shared by the two READMEs, and
-[docs/toolkit-layout.md](../docs/toolkit-layout.md) against `toolkit/`'s actual
-contents, and the `toolkit/` paths the root [CLAUDE.md](../CLAUDE.md) names),
-`citation-test.sh` (refuses a `<script>.sh:<line>` citation into a file outside
-`plans/`), `mktemp-template-test.sh` (refuses a `mktemp` call with no template
-in `*.sh`, `*.just` and justfiles), `whitespace-test.sh` (the `whitespace`
-recipe, against a fixture repo), `format-docs-test.sh` (the `format-docs`
-recipe, against a fixture repo and a stub rumdl: what it restages), the
-`dogfood.sh` suites (`dogfood-sync-{copy,nested,allowlist,refusal}-test.sh`,
+[docs/toolkit-layout.md](../docs/toolkit-layout.md) against `plugin-dev/`'s
+actual contents, and the `plugin-dev/` paths the root [CLAUDE.md](../CLAUDE.md)
+names), `citation-test.sh` (refuses a `<script>.sh:<line>` citation into a file
+outside `plans/`), `mktemp-template-test.sh` (refuses a `mktemp` call with no
+template in `*.sh`, `*.just` and justfiles), `whitespace-test.sh` (the
+`whitespace` recipe, against a fixture repo), `format-docs-test.sh` (the
+`format-docs` recipe, against a fixture repo and a stub rumdl: what it
+restages), the `dogfood.sh` suites
+(`dogfood-sync-{copy,nested,allowlist,refusal}-test.sh`,
 `dogfood-sync-build-test.sh` (`sync` with a `build` recipe: the scratch copy
 holds the edits and leaves out ignored paths, the build's files are synced
 though git ignores them, the worktree gains nothing, a failed build or an

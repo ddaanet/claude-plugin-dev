@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of the build step in toolkit/dist.sh tree, against real git
+# End-to-end test of the build step in plugin-dev/dist.sh tree, against real git
 # repos in a temp dir. A plugin with a dist.include and a public `build` recipe
 # has the recipe run in a temporary copy of the commit's files, and the tree is
 # the commit's entries with what the build added, changed or deleted over them.
@@ -25,8 +25,8 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-dist="$repo_root/toolkit/dist.sh"
-dist_build="$repo_root/toolkit/dist-build.sh"
+dist="$repo_root/plugin-dev/dist.sh"
+dist_build="$repo_root/plugin-dev/dist-build.sh"
 
 # Keep the host's git identity and config out of the fixtures.
 export GIT_CONFIG_GLOBAL=/dev/null

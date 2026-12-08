@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the gate sentinels in toolkit/gates.just end to end: a fixture consumer
+# Tests the gate sentinels in plugin-dev/gates.just end to end: a fixture consumer
 # repo imports the file and defines shebang recipes opening with the prolog, and
 # each scenario runs the real `just` recipe and reads what it did. A gate's
 # checks are a line appended to a run log outside the repo, so "the checks ran"
@@ -113,7 +113,7 @@ failing:
     record-sentinel
 JUSTFILE
     mkdir -p "$repo/plugin-dev"
-    cp "$repo_root/toolkit/gates.just" "$repo/plugin-dev/gates.just"
+    cp "$repo_root/plugin-dev/gates.just" "$repo/plugin-dev/gates.just"
 }
 
 # run_gate <recipe> [VAR=value...]: runs the recipe in $repo; sets $out (stdout

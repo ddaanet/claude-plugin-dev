@@ -5,7 +5,7 @@
 # Scope: the root TASK.md and TODO.md the release commit takes, in the index
 # states a plain edit leaves out -- a staged change whose worktree was put
 # back, a `git rm`, a `git rm --cached` of an ignored file, an unmerged file --
-# and a failure while staging them, which rolls toolkit/VERSION back as a
+# and a failure while staging them, which rolls plugin-dev/VERSION back as a
 # refused commit does. The commit records each as it is on disk. The consumer
 # counterpart is tests/release-handoff-test.sh. Siblings:
 # self-release-{publish,refusal,branch,amend}-test.sh.
@@ -127,15 +127,15 @@ STUB
     git init -q --bare -b main "$repo-origin.git"
     git -C "$repo" remote add origin "$repo-origin.git"
 
-    mkdir -p "$repo/toolkit"
-    printf '0.1.0\n' > "$repo/toolkit/VERSION"
-    printf '# shipped manual\n' > "$repo/toolkit/README.md"
+    mkdir -p "$repo/plugin-dev"
+    printf '0.1.0\n' > "$repo/plugin-dev/VERSION"
+    printf '# shipped manual\n' > "$repo/plugin-dev/README.md"
     printf 'this file is the dev environment, not the dist tree\n' > "$repo/ROOT-ONLY.md"
     git -C "$repo" add -A
     git -C "$repo" commit -qm "init"
     git -C "$repo" tag -a v0.1.0 -m "Release 0.1.0"
     local dist_sha
-    dist_sha=$(git -C "$repo" subtree split -q --prefix=toolkit v0.1.0)
+    dist_sha=$(git -C "$repo" subtree split -q --prefix=plugin-dev v0.1.0)
     git -C "$repo" tag -a dist-v0.1.0 -m "Dist 0.1.0" "$dist_sha"
     git -C "$repo" push -q -u origin main
     git -C "$repo" push -q origin v0.1.0 dist-v0.1.0
@@ -166,7 +166,7 @@ printf 'todo\n' > "$repo/TODO.md"
 run patch
 assert_eq "$rc" 0 "staged-reverted TODO.md: exit status ($out)"
 assert_eq "$(git -C "$repo" show HEAD:TODO.md)" "todo" "staged-reverted TODO.md: committed as on disk"
-assert_eq "$(release_paths)" "$(printf 'M\ttoolkit/VERSION')" "staged-reverted TODO.md: VERSION alone"
+assert_eq "$(release_paths)" "$(printf 'M\tplugin-dev/VERSION')" "staged-reverted TODO.md: VERSION alone"
 assert_eq "$(git -C "$repo" status --porcelain -- TODO.md)" "" "staged-reverted TODO.md: matches the commit"
 
 echo "=== a TASK.md staged as new and then deleted from disk is not committed ==="
@@ -176,7 +176,7 @@ git -C "$repo" add TASK.md
 rm "$repo/TASK.md"
 run patch
 assert_eq "$rc" 0 "staged-new deleted TASK.md: exit status ($out)"
-assert_eq "$(release_paths)" "$(printf 'M\ttoolkit/VERSION')" "staged-new deleted TASK.md: left out"
+assert_eq "$(release_paths)" "$(printf 'M\tplugin-dev/VERSION')" "staged-new deleted TASK.md: left out"
 assert_eq "$(git -C "$repo" status --porcelain)" "" "staged-new deleted TASK.md: tree clean"
 
 echo "=== a TASK.md removed with git rm is committed as deleted ==="
@@ -185,7 +185,7 @@ commit_handoff
 git -C "$repo" rm -q TASK.md
 run patch
 assert_eq "$rc" 0 "git-rm TASK.md: exit status ($out)"
-assert_eq "$(release_paths)" "$(printf 'D\tTASK.md\nM\ttoolkit/VERSION')" "git-rm TASK.md: deleted"
+assert_eq "$(release_paths)" "$(printf 'D\tTASK.md\nM\tplugin-dev/VERSION')" "git-rm TASK.md: deleted"
 assert_eq "$(git -C "$repo" status --porcelain)" "" "git-rm TASK.md: tree clean"
 
 echo "=== a tracked TASK.md removed from the index and ignored keeps its disk content ==="
@@ -196,7 +196,7 @@ printf 'TASK.md\n' >> "$repo/.git/info/exclude"
 run patch
 assert_eq "$rc" 0 "rm-cached ignored TASK.md: exit status ($out)"
 assert_eq "$(git -C "$repo" show HEAD:TASK.md 2>&1)" "task" "rm-cached ignored TASK.md: kept as on disk"
-assert_eq "$(release_paths)" "$(printf 'M\ttoolkit/VERSION')" "rm-cached ignored TASK.md: VERSION alone"
+assert_eq "$(release_paths)" "$(printf 'M\tplugin-dev/VERSION')" "rm-cached ignored TASK.md: VERSION alone"
 
 echo "=== an unmerged TASK.md refuses, naming it ==="
 new_sandbox
@@ -242,8 +242,8 @@ run patch
 rm "$sandbox/bin/git"
 assert_eq "$rc" 1 "staging failure: exit status"
 assert_contains "$out" "could not stage the handoff files" "staging failure: message"
-assert_contains "$out" "toolkit/VERSION was rolled back" "staging failure: rollback hint"
-assert_eq "$(cat "$repo/toolkit/VERSION")" "0.1.0" "staging failure: VERSION restored"
+assert_contains "$out" "plugin-dev/VERSION was rolled back" "staging failure: rollback hint"
+assert_eq "$(cat "$repo/plugin-dev/VERSION")" "0.1.0" "staging failure: VERSION restored"
 assert_eq "$(git -C "$repo" status --porcelain)" " M TASK.md" "staging failure: TASK.md as on disk, unstaged"
 assert_eq "$(git -C "$repo" rev-parse HEAD)" "$staging_head" "staging failure: nothing committed"
 refute_tag v0.1.1 "staging failure"

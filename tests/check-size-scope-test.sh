@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-size.sh against real git repos in a temp dir.
+# End-to-end test of plugin-dev/check-size.sh against real git repos in a temp dir.
 #
 # Scope: which listed paths are counted at all. Each skip of the scope list --
 # symlinks; anything not a regular file (a deleted tracked file, a gitlink, a
@@ -28,7 +28,7 @@ unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 unset PLUGIN_DEV_SOURCE
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-size.sh"
+check="$repo_root/plugin-dev/check-size.sh"
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_NOSYSTEM=1
@@ -73,7 +73,7 @@ trap cleanup EXIT
 # so the scenarios below still run and fail on their own account.
 cap="$(sed -n 's/^cap=\([0-9][0-9]*\)$/\1/p' "$check" 2>/dev/null || true)"
 if ! [[ "$cap" =~ ^[0-9]+$ ]]; then
-    fail "toolkit/check-size.sh has no line 'cap=<digits>'"
+    fail "plugin-dev/check-size.sh has no line 'cap=<digits>'"
     cap=20000
 fi
 over=$((cap + 1))

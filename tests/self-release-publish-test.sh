@@ -2,7 +2,7 @@
 # End-to-end test of scripts/self-release.sh against real git repos in a temp
 # dir. No network: origins are local bare repos and `gh` is a stub on PATH.
 #
-# The fixture is shaped like this repo -- a toolkit/ subdirectory that gets
+# The fixture is shaped like this repo -- a plugin-dev/ subdirectory that gets
 # split into a dist- tag, plus root-only files that must NOT reach it -- rather
 # than like a consumer plugin, which is what the tests/release-*-test.sh suites
 # cover.
@@ -137,15 +137,15 @@ STUB
     git init -q --bare -b main "$repo-origin.git"
     git -C "$repo" remote add origin "$repo-origin.git"
 
-    mkdir -p "$repo/toolkit"
-    printf '0.1.0\n' > "$repo/toolkit/VERSION"
-    printf '# shipped manual\n' > "$repo/toolkit/README.md"
+    mkdir -p "$repo/plugin-dev"
+    printf '0.1.0\n' > "$repo/plugin-dev/VERSION"
+    printf '# shipped manual\n' > "$repo/plugin-dev/README.md"
     printf 'this file is the dev environment, not the dist tree\n' > "$repo/ROOT-ONLY.md"
     git -C "$repo" add -A
     git -C "$repo" commit -qm "init"
     git -C "$repo" tag -a v0.1.0 -m "Release 0.1.0"
     local dist_sha
-    dist_sha=$(git -C "$repo" subtree split -q --prefix=toolkit v0.1.0)
+    dist_sha=$(git -C "$repo" subtree split -q --prefix=plugin-dev v0.1.0)
     git -C "$repo" tag -a dist-v0.1.0 -m "Dist 0.1.0" "$dist_sha"
     git -C "$repo" push -q -u origin main
     git -C "$repo" push -q origin v0.1.0 dist-v0.1.0
@@ -197,7 +197,7 @@ new_sandbox
 run minor
 assert_eq "$rc" 0 "happy: exit status"
 assert_contains "$out" "Release v0.2.0 complete" "happy: final line"
-assert_eq "$(cat "$repo/toolkit/VERSION")" "0.2.0" "happy: VERSION file"
+assert_eq "$(cat "$repo/plugin-dev/VERSION")" "0.2.0" "happy: VERSION file"
 git -C "$repo" diff --quiet HEAD || fail "happy: tree left dirty"
 # diff --quiet HEAD reads tracked paths only, so an untracked leftover the
 # release steps write (a stray file, a build byproduct) would pass it
@@ -212,13 +212,13 @@ assert_tag dist-v0.2.0 local "happy"
 assert_tag v0.2.0 origin "happy"
 assert_tag dist-v0.2.0 origin "happy"
 assert_contains "$(cat "$GH_LOG")" "release create v0.2.0" "happy: gh called"
-# The dist tree is what a consumer vendors: toolkit/'s contents at the root,
+# The dist tree is what a consumer vendors: plugin-dev/'s contents at the root,
 # carrying the bumped VERSION, and none of the repo's own working environment.
 dist_files=$(git -C "$repo" ls-tree --name-only dist-v0.2.0)
 assert_contains "$dist_files" "VERSION" "happy: dist tree has VERSION"
 assert_contains "$dist_files" "README.md" "happy: dist tree has README"
 assert_not_contains "$dist_files" "ROOT-ONLY" "happy: dist tree is root-free"
-assert_not_contains "$dist_files" "toolkit" "happy: dist tree is unprefixed"
+assert_not_contains "$dist_files" "plugin-dev" "happy: dist tree is unprefixed"
 assert_eq "$(git -C "$repo" show dist-v0.2.0:VERSION)" "0.2.0" "happy: dist VERSION"
 
 echo "=== the release commit takes the handoff files ==="
@@ -232,7 +232,7 @@ printf 'task\n' > "$repo/TASK.md"
 run minor
 assert_eq "$rc" 0 "handoff: exit status ($out)"
 assert_eq "$(git -C "$repo" diff-tree --no-commit-id --name-status -r HEAD | LC_ALL=C sort)" \
-    "$(printf 'A\tTASK.md\nM\tTODO.md\nM\ttoolkit/VERSION')" "handoff: the commit carries both"
+    "$(printf 'A\tTASK.md\nM\tTODO.md\nM\tplugin-dev/VERSION')" "handoff: the commit carries both"
 git -C "$repo" rm -q --cached TODO.md
 printf 'TODO.md\n' >> "$repo/.git/info/exclude"
 git -C "$repo" commit -qm "untrack TODO.md"
@@ -241,7 +241,7 @@ rm "$repo/TASK.md"
 run minor
 assert_eq "$rc" 0 "handoff deletion: exit status ($out)"
 assert_eq "$(git -C "$repo" diff-tree --no-commit-id --name-status -r HEAD | LC_ALL=C sort)" \
-    "$(printf 'D\tTASK.md\nM\ttoolkit/VERSION')" "handoff: a deletion rides, an ignored file does not"
+    "$(printf 'D\tTASK.md\nM\tplugin-dev/VERSION')" "handoff: a deletion rides, an ignored file does not"
 
 echo "=== a refused release commit leaves an unstaged TODO.md unstaged ==="
 new_sandbox
@@ -280,7 +280,7 @@ assert_not_contains "$out" "does not match latest tag" "vnext: no drift refusal"
 
 echo "=== release tag off ancestry still triggers drift guard ==="
 # v0.9.0 sits on a branch that never merged into main, so it is unreachable
-# from HEAD -- yet it is still the latest RELEASE tag, and toolkit/VERSION
+# from HEAD -- yet it is still the latest RELEASE tag, and plugin-dev/VERSION
 # (0.1.0, from v0.1.0's release) must be read as stale against it. Asking git
 # for the nearest reachable tag instead makes v0.9.0 invisible, so the drift
 # guard sees only the reachable v0.1.0, which matches, and the release
@@ -314,7 +314,7 @@ assert_contains "$out" "push of main failed" "blocked: names the failure"
 assert_contains "$out" "resume-release" "blocked: points at resume"
 assert_tag v0.2.0 local "blocked"
 assert_tag dist-v0.2.0 local "blocked"
-assert_eq "$(cat "$repo/toolkit/VERSION")" "0.2.0" "blocked: VERSION bumped locally"
+assert_eq "$(cat "$repo/plugin-dev/VERSION")" "0.2.0" "blocked: VERSION bumped locally"
 unblock_push
 # This is the gap the script exists to close: VERSION now equals the newest
 # tag, so the drift guard passes and the next-version tags are free.
@@ -323,7 +323,7 @@ assert_eq "$rc" 1 "stranded: exit status"
 assert_contains "$out" "release v0.2.0 is unfinished" "stranded: names the version"
 assert_contains "$out" "just resume-release" "stranded: points at resume"
 refute_tag v0.3.0 "stranded"
-assert_eq "$(cat "$repo/toolkit/VERSION")" "0.2.0" "stranded: VERSION untouched"
+assert_eq "$(cat "$repo/plugin-dev/VERSION")" "0.2.0" "stranded: VERSION untouched"
 
 echo "=== resume finishes it ==="
 run --resume
@@ -343,12 +343,12 @@ assert_contains "$out" "already complete (nothing to do)" "resume twice: says so
 assert_not_contains "$out" ": pushed$" "resume twice: pushed nothing"
 assert_not_contains "$out" ": created$" "resume twice: created nothing"
 
-echo "=== resume after later work inside toolkit/ ==="
+echo "=== resume after later work inside plugin-dev/ ==="
 new_sandbox
 block_push
 run minor
 unblock_push
-commit_in_repo toolkit/later-work.md "written after the release commit, inside toolkit/"
+commit_in_repo plugin-dev/later-work.md "written after the release commit, inside plugin-dev/"
 # ensure_dist_tag runs before push_branch, so the blocked `run minor` above
 # already created dist-v0.2.0 locally. Left in place, --resume would take
 # ensure_dist_tag's own "already created locally" short-circuit and
@@ -361,7 +361,7 @@ git -C "$repo" tag -d dist-v0.2.0 >/dev/null
 run --resume
 assert_eq "$rc" 0 "resume after work: exit status"
 assert_tag dist-v0.2.0 origin "resume after work"
-# Split from the tag, not HEAD: HEAD now carries toolkit/later-work.md, added
+# Split from the tag, not HEAD: HEAD now carries plugin-dev/later-work.md, added
 # after the release commit. A split of HEAD would carry it into the dist
 # tree; a split of $tag would not. This is what discriminates the two --
 # splitting always "against the tagged commit at all" is not enough, because

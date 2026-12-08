@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-modes.sh against real git repos in a temp dir.
+# End-to-end test of plugin-dev/check-modes.sh against real git repos in a temp dir.
 #
 # The script checks the directory it lives in, so every scenario copies it into
 # a fixture repo's plugin-dev/ and runs it as a consumer would. Scenarios: a
@@ -30,7 +30,7 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-modes.sh"
+check="$repo_root/plugin-dev/check-modes.sh"
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_NOSYSTEM=1

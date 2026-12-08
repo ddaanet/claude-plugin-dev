@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests `hash-sentinel` in toolkit/gates.just: the re-hash a gate takes after a
+# Tests `hash-sentinel` in plugin-dev/gates.just: the re-hash a gate takes after a
 # formatter that runs past its guard, so the pass records the formatted tree.
 # A fixture consumer repo imports the file and defines shebang recipes opening
 # with the prolog; each scenario runs the real `just` recipe. The formatter and
@@ -118,7 +118,7 @@ peer:
     record-sentinel
 JUSTFILE
     mkdir -p "$repo/plugin-dev"
-    cp "$repo_root/toolkit/gates.just" "$repo/plugin-dev/gates.just"
+    cp "$repo_root/plugin-dev/gates.just" "$repo/plugin-dev/gates.just"
 }
 
 # run_gate <recipe>: runs the recipe in $repo; sets $out (stdout and stderr

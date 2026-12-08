@@ -141,7 +141,7 @@ JSON
         printf '# claude.ai refuses bin/; this plugin is not published there\nbin\n' \
             > "$plugin/dist.validate-allow"
     fi
-    cp "$repo_root"/toolkit/*.sh "$plugin/plugin-dev/"
+    cp "$repo_root"/plugin-dev/*.sh "$plugin/plugin-dev/"
     git -C "$plugin" add -A
     git -C "$plugin" commit -qm "init"
     git -C "$plugin" tag -a v1.2.3 -m "Release 1.2.3"

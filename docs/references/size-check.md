@@ -22,7 +22,7 @@ record of how the decisions were reached.
 
 The shared rule caps any artifact a reader takes in at one go, and a `SKILL.md`
 hub at half that. Before the check this repo held the cap as its own suites, and
-nothing under `toolkit/` carried it. Six consumers kept their own checker, no
+nothing under `plugin-dev/` carried it. Six consumers kept their own checker, no
 two with the same scope, and seven had none; one test file reached 3985 lines
 before anyone counted. A rule that every repo restates and few enforce is the
 drift this toolkit exists to remove, so the check is shipped.
@@ -109,9 +109,9 @@ manual's size-check chapter says, since its overage has no known end.
 
 ## A shipped script, uncached, wired by hand
 
-The check is an executable `toolkit/check-size.sh` and a one-line `check-size`
-recipe in `release.just` that nothing depends on. A consumer adds it to its
-`precommit` dependencies, the shape `check-refs` already has.
+The check is an executable `plugin-dev/check-size.sh` and a one-line
+`check-size` recipe in `release.just` that nothing depends on. A consumer adds
+it to its `precommit` dependencies, the shape `check-refs` already has.
 
 **Uncached.** The check reads every file git does not ignore, a set no
 consumer's sentinel hashes. Run inside a narrower cached body, a cached pass
@@ -128,7 +128,8 @@ name starting with a dash is read as the path it is, and counts align with the
 list by position rather than being keyed by name, so a path holding a newline
 cannot forge a result; a count of lines unequal to the list fails the run. This
 repo's own `precommit` runs it inside its cached body, after
-`check-refs.sh --shipped toolkit`, because that sentinel hashes the whole tree.
+`check-refs.sh --shipped plugin-dev`, because that sentinel hashes the whole
+tree.
 
 **Rejected.**
 

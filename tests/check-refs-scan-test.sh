@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-refs.sh against real git repos in a temp dir.
+# End-to-end test of plugin-dev/check-refs.sh against real git repos in a temp dir.
 #
 # Scope: which files are read and which are exempt -- every Markdown file on
 # disk git does not ignore, tracked or not, read from disk and never from the
@@ -23,7 +23,7 @@ unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 unset PLUGIN_DEV_SOURCE
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-refs.sh"
+check="$repo_root/plugin-dev/check-refs.sh"
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_NOSYSTEM=1

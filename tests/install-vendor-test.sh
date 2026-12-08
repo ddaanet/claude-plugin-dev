@@ -103,19 +103,19 @@ assert_clean_vendor() {
 }
 
 # Advances the fixture toolkit repo (shaped like this repo: a `memory`
-# submodule mounted at top level, consumer-facing files under toolkit/) by one
+# submodule mounted at top level, consumer-facing files under plugin-dev/) by one
 # commit and cuts both tags a real toolkit release cuts.
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
-    mkdir -p "$toolkit/toolkit"
-    printf '%s\n' "$version" > "$toolkit/toolkit/VERSION"
+    mkdir -p "$toolkit/plugin-dev"
+    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
-    # The dist tag is what consumers vendor: `git subtree split --prefix=toolkit`
-    # yields a ref whose ROOT is toolkit/, so it carries neither the `memory`
+    # The dist tag is what consumers vendor: `git subtree split --prefix=plugin-dev`
+    # yields a ref whose ROOT is plugin-dev/, so it carries neither the `memory`
     # gitlink nor anything else from the toolkit's working environment.
-    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=toolkit | tail -1)"
+    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
     git -C "$toolkit" tag "dist-$tag" "$dist_sha"
 }
 
@@ -183,7 +183,7 @@ printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$consumer/.claude-plug
 git -C "$consumer" add .claude-plugin/plugin.json
 git -C "$consumer" commit -qm "consumer: plugin manifest"
 
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 assert_eq "$rc" "0" "install.sh exit code"
 # Only `just dogfood` creates the copy, and a launch without one starts without
 # the plugin, so the next steps name it.
@@ -207,7 +207,7 @@ git -C "$consumer" commit -qm "consumer: plugin manifest"
 # design exists to stop, and it is silent, so the call site must refuse it
 # rather than warn. This is what makes the fetch-recursion collision
 # unreachable, so it is asserted rather than assumed.
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" v1
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" v1
 if [ "$rc" -eq 0 ]; then fail "install.sh accepted a source tag"; fi
 assert_contains "$out" "dist-v1" "install.sh refusal names the dist tag to use"
 if [ -d "$consumer/plugin-dev" ]; then fail "install.sh vendored despite refusing the ref"; fi
@@ -222,7 +222,7 @@ git -C "$consumer" add .claude-plugin/plugin.json
 git -C "$consumer" commit -qm "consumer: plugin manifest"
 
 if [ -e "$consumer/.claude/settings.json" ]; then fail "anchor: the no-ref fixture already has a settings.json"; fi
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "no-ref install exit code"
 
 # The three commands, shared with the existing-settings scenario below.
@@ -261,7 +261,7 @@ printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$consumer2/.claude-plu
 git -C "$consumer2" add .claude-plugin/plugin.json
 git -C "$consumer2" commit -qm "consumer: plugin manifest"
 git init -q --bare -b main "$sandbox/tagless.git"
-run_in "$consumer2" allow_file env TOOLKIT_URL="$sandbox/tagless.git" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer2" allow_file env TOOLKIT_URL="$sandbox/tagless.git" bash "$repo_root/plugin-dev/install.sh"
 if [ "$rc" -eq 0 ]; then fail "no-ref install succeeded against a tagless remote"; fi
 assert_contains "$out" "dist-vX.Y.Z" "install tagless-remote refusal names the explicit-ref fallback"
 
@@ -275,7 +275,7 @@ git init -q -b main "$unborn"
 git_id "$unborn"
 mkdir -p "$unborn/.claude-plugin"
 printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$unborn/.claude-plugin/plugin.json"
-run_in "$unborn" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$unborn" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 if [ "$rc" -eq 0 ]; then fail "install.sh vendored into a repo with no commits"; fi
 assert_contains "$out" "no commits" "unborn-HEAD refusal names the missing commit"
 if grep -q "uncommitted changes" <<<"$out"; then fail "unborn-HEAD refusal is reported as dirty"; fi
@@ -286,7 +286,7 @@ if [ -d "$unborn/plugin-dev" ]; then fail "install.sh vendored despite refusing 
 # no ref, the answer is still the true one.
 echo "=== install.sh: repository-state refusals come before tag resolution ==="
 gone="$sandbox/no-such-toolkit.git"
-run_in "$unborn" allow_file env TOOLKIT_URL="$gone" bash "$repo_root/toolkit/install.sh"
+run_in "$unborn" allow_file env TOOLKIT_URL="$gone" bash "$repo_root/plugin-dev/install.sh"
 assert_contains "$out" "no commits" "no-ref install in an unborn repo is refused for that reason"
 if grep -q "could not resolve" <<<"$out"; then fail "no-ref install in an unborn repo went to the network first"; fi
 dirty="$sandbox/dirty"
@@ -297,7 +297,7 @@ printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$dirty/.claude-plugin/
 git -C "$dirty" add .claude-plugin/plugin.json
 git -C "$dirty" commit -qm "dirty fixture: manifest"
 printf '{"name": "stub-plugin", "version": "0.2.0"}\n' > "$dirty/.claude-plugin/plugin.json"
-run_in "$dirty" allow_file env TOOLKIT_URL="$gone" bash "$repo_root/toolkit/install.sh"
+run_in "$dirty" allow_file env TOOLKIT_URL="$gone" bash "$repo_root/plugin-dev/install.sh"
 assert_contains "$out" "uncommitted changes" "no-ref install in a dirty repo is refused for that reason"
 if grep -q "could not resolve" <<<"$out"; then fail "no-ref install in a dirty repo went to the network first"; fi
 
@@ -307,7 +307,7 @@ echo "=== install.sh: a directory that is not a git repository says so ==="
 norepo="$sandbox/norepo"
 mkdir -p "$norepo/.claude-plugin"
 printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$norepo/.claude-plugin/plugin.json"
-run_in "$norepo" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$norepo" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 if [ "$rc" -eq 0 ]; then fail "install.sh vendored outside a git repository"; fi
 assert_contains "$out" "error: not a git repository" "non-repo refusal names the real problem in the installer's own words"
 if grep -q "no commits" <<<"$out"; then fail "non-repo refusal is reported as an unborn HEAD"; fi
@@ -325,7 +325,7 @@ git -C "$consumer" commit -qm "consumer: manifest and code submodule"
 git -C "$consumer" config submodule.vendor\ dir.ignore all
 git_id "$consumer/vendor dir"
 git -C "$consumer/vendor dir" commit --allow-empty -qm advance
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 if [ "$rc" -eq 0 ]; then fail "install.sh vendored beside a moved ignore=all submodule"; fi
 assert_contains "$out" "uncommitted changes" "ignore-all submodule refusal message"
 if [ -d "$consumer/plugin-dev" ]; then fail "install.sh vendored despite the moved submodule"; fi
@@ -333,7 +333,7 @@ if [ -d "$consumer/plugin-dev" ]; then fail "install.sh vendored despite the mov
 echo "=== install.sh: vendors beside a code submodule holding only an untracked file ==="
 git -C "$consumer/vendor dir" reset -q --hard HEAD~1
 printf 'scratch\n' > "$consumer/vendor dir/untracked.txt"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 assert_eq "$rc" "0" "untracked-in-submodule install exit code"
 if [ ! -d "$consumer/plugin-dev" ]; then fail "install.sh did not vendor beside an untracked file in a submodule"; fi
 

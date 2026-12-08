@@ -82,13 +82,13 @@ run_in() {
 # consumer's update executes.
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
-    mkdir -p "$toolkit/toolkit"
-    printf '%s\n' "$version" > "$toolkit/toolkit/VERSION"
-    cp "$repo_root/toolkit/update.sh" "$toolkit/toolkit/"
+    mkdir -p "$toolkit/plugin-dev"
+    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
+    cp "$repo_root/plugin-dev/update.sh" "$toolkit/plugin-dev/"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
-    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=toolkit | tail -1)"
+    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
     git -C "$toolkit" tag "dist-$tag" "$dist_sha"
 }
 
@@ -129,7 +129,7 @@ new_sandbox() {
     allow_file git -C "$consumer" subtree add -q --prefix=plugin-dev "$toolkit" dist-v1 --squash
     allow_file git -C "$consumer" submodule add -q --name "${1:-gitlore-memory}" "$sandbox/memory-origin.git" "$mem"
     git_id "$consumer/$mem"
-    printf "import '%s/toolkit/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+    printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
         "$repo_root" > "$consumer/justfile"
     printf 'notes\n' > "$consumer/NOTES.md"
     git -C "$consumer" add -A

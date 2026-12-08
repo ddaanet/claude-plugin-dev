@@ -3,7 +3,7 @@
 # Claude Code plugin repository.
 #
 # First-time install (toolkit not yet vendored). A dist- tag's root tree
-# IS toolkit/, so the tag being vendored also serves this file:
+# IS plugin-dev/, so the tag being vendored also serves this file:
 #
 #     repo=ddaanet/claude-plugin-dev
 #     cd /path/to/plugin

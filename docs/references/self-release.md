@@ -11,7 +11,7 @@ The conclusions these arguments support are listed in
 `release.sh` releases a *plugin*. It bumps `.claude-plugin/plugin.json`, it
 bumps a marketplace entry, and it is shaped throughout by a consumer layout this
 repo does not have and is not going to grow: there is no `plugin.json` here, on
-purpose. The toolkit's own release bumps `toolkit/VERSION`, publishes no
+purpose. The toolkit's own release bumps `plugin-dev/VERSION`, publishes no
 marketplace entry, and cuts two tags rather than one — the source `vX.Y.Z` and
 the `dist-vX.Y.Z` split ref consumers actually vendor (see
 [distribution.md](distribution.md)).
@@ -39,9 +39,9 @@ takes them into the release commit as the consumer's does, for the reason "The
 release commit takes the handoff files" in [clean-tree.md](clean-tree.md) gives:
 each as it is on disk, whatever the index held, and an unmerged one refused in
 the pre-flight. A staging failure or a commit the gate refuses restores
-`toolkit/VERSION` and unstages them back to HEAD, their content on disk
-untouched. The logic is a copy, not a call into `toolkit/`, as the rest of the
-script is.
+`plugin-dev/VERSION` and unstages them back to HEAD, their content on disk
+untouched. The logic is a copy, not a call into `plugin-dev/`, as the rest of
+the script is.
 
 ## The shape it shares, and the one guard it adds
 
@@ -53,7 +53,7 @@ with the push refused.
 
 Running the remaining lines by hand was the smaller problem. The larger one is
 what a re-run would have done instead. With the local half landed,
-`toolkit/VERSION` holds the new version and the newest tag names it, so the
+`plugin-dev/VERSION` holds the new version and the newest tag names it, so the
 drift check passes — `VERSION` *is* the latest tag — and so does the
 tag-collision check, which asks about the *next* version. A
 `just release <bump>` would have published the version after the one that failed
@@ -66,7 +66,7 @@ So the script mirrors the consumer flow: an idempotent tail that both
 acting, and `resume-release` depending on no gate for the reason `release.just`
 already gives consumers — a prerelease that passed must not have to run again to
 finish the release it gated. Plus the guard that closes the hole above: a bump
-is refused while the version currently in `toolkit/VERSION` is tagged locally
+is refused while the version currently in `plugin-dev/VERSION` is tagged locally
 but missing either tag on origin or its GitHub release, and the refusal names
 what is missing. A probe that cannot read origin is not an absence: each
 `ls-remote` is captured into a variable and a failure ends the run as itself, so
@@ -74,8 +74,8 @@ the missing-list hint never names a tag that was only unreachable.
 
 No guard ties the bump to the migration notes. A note's file name is its
 release's version, so a note written ahead of its release,
-`migrations/vX.Y.Z.md` while `toolkit/VERSION` is still below it, needs the bump
-that reaches that version; a smaller one publishes the change while
+`migrations/vX.Y.Z.md` while `plugin-dev/VERSION` is still below it, needs the
+bump that reaches that version; a smaller one publishes the change while
 `update.sh`'s crossed range stops short of the note. The bump is chosen by hand
 at release time, and a refusal is added if a release ever lands below a waiting
 note, not before: no release has produced that state, and every refusal is one
@@ -85,30 +85,30 @@ The consumer script has no equivalent guard because it does not need one:
 `release_preflight` reads the version from `plugin.json`, and a half-landed
 consumer release is caught by `check-version.sh` comparing the manifest against
 the marketplace entry. The toolkit publishes no marketplace entry, so
-`toolkit/VERSION` is the only witness, and it is one a failed push leaves
+`plugin-dev/VERSION` is the only witness, and it is one a failed push leaves
 looking correct.
 
 The two tags are the other difference. `resume-release` re-cuts `dist-vX.Y.Z`
 from the `vX.Y.Z` tag rather than from `HEAD`, since by resume time `HEAD` has
 often moved past the release commit and the dist ref must carry the tagged
-`toolkit/` tree. And when origin already holds the dist tag but this clone does
-not, it leaves it alone rather than re-splitting: the split is deterministic in
-practice, but "in practice" is not a basis for pushing a recomputed ref over a
-published one, and `push_tag`'s mismatch refusal is the only thing standing
-between a differing split and a moved tag.
+`plugin-dev/` tree. And when origin already holds the dist tag but this clone
+does not, it leaves it alone rather than re-splitting: the split is
+deterministic in practice, but "in practice" is not a basis for pushing a
+recomputed ref over a published one, and `push_tag`'s mismatch refusal is the
+only thing standing between a differing split and a moved tag.
 
-**A local dist tag must carry the tag's own `toolkit/` tree.** `ensure_dist_tag`
-keeps a local dist tag, so after an amend of the release commit it would keep
-the tree split from the commit the tag no longer names, and `push_tag` would
-publish it; a published dist tag is never moved, so consumers would vendor the
-stale tree for good. The check compares `dist-vX.Y.Z^{tree}` to `vX.Y.Z:toolkit`
-and refuses before anything is pushed, with `git tag -d dist-vX.Y.Z` on its own
-line and then `just resume-release`. It compares against the tag's tree, never
-`HEAD`'s: a resume's `HEAD` is often past the release with `toolkit/` changed
-since, and a dist tag that matches its tag is right. A dist tag already on
-origin in this state needs no hint, because it is unreachable: main is pushed
-first, then `vX.Y.Z`, then the dist tag, and `origin_main_preflight` refuses
-once origin's `main` holds commits `HEAD` lacks.
+**A local dist tag must carry the tag's own `plugin-dev/` tree.**
+`ensure_dist_tag` keeps a local dist tag, so after an amend of the release
+commit it would keep the tree split from the commit the tag no longer names, and
+`push_tag` would publish it; a published dist tag is never moved, so consumers
+would vendor the stale tree for good. The check compares `dist-vX.Y.Z^{tree}` to
+`vX.Y.Z:plugin-dev` and refuses before anything is pushed, with
+`git tag -d dist-vX.Y.Z` on its own line and then `just resume-release`. It
+compares against the tag's tree, never `HEAD`'s: a resume's `HEAD` is often past
+the release with `plugin-dev/` changed since, and a dist tag that matches its
+tag is right. A dist tag already on origin in this state needs no hint, because
+it is unreachable: main is pushed first, then `vX.Y.Z`, then the dist tag, and
+`origin_main_preflight` refuses once origin's `main` holds commits `HEAD` lacks.
 
 ## It releases from `main` or `dev` and publishes the tag's commit
 

@@ -2,7 +2,7 @@
 # End-to-end test of scripts/self-release.sh against real git repos in a temp
 # dir. No network: origins are local bare repos and `gh` is a stub on PATH.
 #
-# The fixture is shaped like this repo -- a toolkit/ subdirectory that gets
+# The fixture is shaped like this repo -- a plugin-dev/ subdirectory that gets
 # split into a dist- tag, plus root-only files that must NOT reach it -- rather
 # than like a consumer plugin, which is what the tests/release-*-test.sh suites
 # cover.
@@ -138,15 +138,15 @@ STUB
     git init -q --bare -b main "$repo-origin.git"
     git -C "$repo" remote add origin "$repo-origin.git"
 
-    mkdir -p "$repo/toolkit"
-    printf '0.1.0\n' > "$repo/toolkit/VERSION"
-    printf '# shipped manual\n' > "$repo/toolkit/README.md"
+    mkdir -p "$repo/plugin-dev"
+    printf '0.1.0\n' > "$repo/plugin-dev/VERSION"
+    printf '# shipped manual\n' > "$repo/plugin-dev/README.md"
     printf 'this file is the dev environment, not the dist tree\n' > "$repo/ROOT-ONLY.md"
     git -C "$repo" add -A
     git -C "$repo" commit -qm "init"
     git -C "$repo" tag -a v0.1.0 -m "Release 0.1.0"
     local dist_sha
-    dist_sha=$(git -C "$repo" subtree split -q --prefix=toolkit v0.1.0)
+    dist_sha=$(git -C "$repo" subtree split -q --prefix=plugin-dev v0.1.0)
     git -C "$repo" tag -a dist-v0.1.0 -m "Dist 0.1.0" "$dist_sha"
     git -C "$repo" push -q -u origin main
     git -C "$repo" push -q origin v0.1.0 dist-v0.1.0
@@ -331,27 +331,27 @@ refute_tag v0.2.0 "wrong branch"
 assert_gh_untouched "wrong branch"
 
 new_sandbox
-printf '0.2\n' > "$repo/toolkit/VERSION"
+printf '0.2\n' > "$repo/plugin-dev/VERSION"
 git -C "$repo" commit -qam "bad version"
 run minor
 assert_eq "$rc" 1 "malformed VERSION: exit status"
-assert_contains "$out" "toolkit/VERSION is not X.Y.Z" "malformed VERSION"
+assert_contains "$out" "plugin-dev/VERSION is not X.Y.Z" "malformed VERSION"
 # v0.3.0, not v0.2.0: '0.2' reads as maj=0 min=2 pat='', so a minor bump that
 # got past the shape guard would tag v0.3.0. Naming the tag no path creates
 # would leave this unfalsifiable.
 refute_tag v0.3.0 "malformed VERSION"
 assert_gh_untouched "malformed VERSION"
 new_sandbox
-printf '0.08.0\n' > "$repo/toolkit/VERSION"
+printf '0.08.0\n' > "$repo/plugin-dev/VERSION"
 git -C "$repo" commit -qam "padded version"
 run minor
 assert_eq "$rc" 1 "zero-padded VERSION: exit status"
-assert_contains "$out" "toolkit/VERSION is not X.Y.Z" "zero-padded VERSION"
+assert_contains "$out" "plugin-dev/VERSION is not X.Y.Z" "zero-padded VERSION"
 refute_tag v0.2.0 "zero-padded VERSION"
 assert_gh_untouched "zero-padded VERSION"
 
 new_sandbox
-printf '0.2.0\n' > "$repo/toolkit/VERSION"
+printf '0.2.0\n' > "$repo/plugin-dev/VERSION"
 git -C "$repo" commit -qam "hand-written bump"
 run minor
 assert_eq "$rc" 1 "hand-written bump: exit status"

@@ -104,19 +104,19 @@ assert_clean_vendor() {
 }
 
 # Advances the fixture toolkit repo (shaped like this repo: a `memory`
-# submodule mounted at top level, consumer-facing files under toolkit/) by one
+# submodule mounted at top level, consumer-facing files under plugin-dev/) by one
 # commit and cuts both tags a real toolkit release cuts.
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
-    mkdir -p "$toolkit/toolkit"
-    printf '%s\n' "$version" > "$toolkit/toolkit/VERSION"
+    mkdir -p "$toolkit/plugin-dev"
+    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
-    # The dist tag is what consumers vendor: `git subtree split --prefix=toolkit`
-    # yields a ref whose ROOT is toolkit/, so it carries neither the `memory`
+    # The dist tag is what consumers vendor: `git subtree split --prefix=plugin-dev`
+    # yields a ref whose ROOT is plugin-dev/, so it carries neither the `memory`
     # gitlink nor anything else from the toolkit's working environment.
-    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=toolkit | tail -1)"
+    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
     git -C "$toolkit" tag "dist-$tag" "$dist_sha"
 }
 
@@ -207,7 +207,7 @@ git -C "$consumer" commit -qm "consumer: manifest, settings, justfile"
 # shellcheck disable=SC2012  # fixed path, reading the mode column only
 settings_mode="$(ls -l "$consumer/.claude/settings.json" | cut -c1-10)"
 
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 assert_eq "$rc" "0" "install.sh exit code over an existing settings.json"
 settings_json="$consumer/.claude/settings.json"
 assert_eq "$(jq -r '.permissions.allow[0]' "$settings_json")" \
@@ -233,7 +233,7 @@ assert_eq "$(jq -r --arg q "$quoted" '[.hooks[]?[]? | .hooks[]? | .command // ""
 # it takes. The fixture toolkit ships no dogfood.sh, so a copy stands in.
 spaced="$sandbox/my consumer"
 mkdir -p "$spaced/plugin-dev"
-cp "$repo_root/toolkit/dogfood.sh" "$spaced/plugin-dev/"
+cp "$repo_root/plugin-dev/dogfood.sh" "$spaced/plugin-dev/"
 spaced_p="$(cd "$spaced" && pwd -P)"   # dogfood.sh names its root physically
 run_hook() {
     # $1=event $2=payload on stdin; sets $out and $rc as run_in does.
@@ -267,7 +267,7 @@ assert_contains "$(cat "$consumer/justfile")" "@echo hi" "install.sh kept the ju
 # plugin-dev/ is vendored now, so the second run takes no ref. The copy sits
 # outside the consumer so the run under test sees the same tree as the first.
 cp "$settings_json" "$sandbox/settings.before"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "a re-run is a no-op: exit code"
 if ! cmp -s "$sandbox/settings.before" "$settings_json"; then
     fail "a re-run is a no-op: settings.json changed"
@@ -282,7 +282,7 @@ jq --arg p "$pretool_cmd" --arg v "$vg_cmd" \
 cp "$sandbox/settings.rematched" "$settings_json"
 assert_eq "$(jq -r --arg p "$pretool_cmd" --arg v "$vg_cmd" '[.hooks.PreToolUse[]? | .matcher as $m | .hooks[]? | select(.command == $p or .command == $v) | $m] | join(" ")' "$settings_json")" \
     "Bash Bash" "an entry under another matcher counts as present: setup"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 if ! cmp -s "$sandbox/settings.rematched" "$settings_json"; then
     fail "an entry under another matcher counts as present: settings.json changed"
 fi
@@ -322,7 +322,7 @@ echo "=== install.sh: a settings.json that is not a JSON object refuses before v
 # empty file parses as no value at all.
 for doc in '[]' '"hooks"' '3' ''; do
     refusal_fixture "$doc"
-    run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+    run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
     assert_untouched "settings.json holding '$doc'"
     assert_contains "$out" "^error: .claude/settings.json exists but is not a JSON object" \
         "settings.json holding '$doc': the refusal says why"
@@ -345,13 +345,13 @@ for d in "${path_dirs[@]}"; do
     done
     if [ "${#links[@]}" -gt 0 ]; then ln -s "${links[@]}" "$nojq/"; fi
 done
-run_in "$consumer" allow_file env PATH="$nojq" TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$consumer" allow_file env PATH="$nojq" TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 assert_untouched "no jq"
 assert_contains "$out" "^error: jq not found on PATH" "no jq: the refusal names jq"
 # Anchor: the same PATH with jq linked back in installs, so the refusal above
 # is jq's absence and not another command missing from the PATH.
 ln -s "$(command -v jq)" "$nojq/jq"
-run_in "$consumer" allow_file env PATH="$nojq" TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+run_in "$consumer" allow_file env PATH="$nojq" TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 assert_eq "$rc" "0" "no jq: anchor: the same PATH with jq installs"
 
 if (( failures > 0 )); then

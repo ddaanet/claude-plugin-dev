@@ -94,19 +94,19 @@ run_in() {
 }
 
 # Advances the fixture toolkit repo (shaped like this repo: a `memory`
-# submodule mounted at top level, consumer-facing files under toolkit/) by one
+# submodule mounted at top level, consumer-facing files under plugin-dev/) by one
 # commit and cuts both tags a real toolkit release cuts.
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
-    mkdir -p "$toolkit/toolkit"
-    printf '%s\n' "$version" > "$toolkit/toolkit/VERSION"
+    mkdir -p "$toolkit/plugin-dev"
+    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
-    # The dist tag is what consumers vendor: `git subtree split --prefix=toolkit`
-    # yields a ref whose ROOT is toolkit/, so it carries neither the `memory`
+    # The dist tag is what consumers vendor: `git subtree split --prefix=plugin-dev`
+    # yields a ref whose ROOT is plugin-dev/, so it carries neither the `memory`
     # gitlink nor anything else from the toolkit's working environment.
-    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=toolkit | tail -1)"
+    dist_sha="$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
     git -C "$toolkit" tag "dist-$tag" "$dist_sha"
 }
 
@@ -170,7 +170,7 @@ install_into_consumer() {
     fi
     git -C "$consumer" add -A
     git -C "$consumer" commit -qm "consumer: seed"
-    run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh" dist-v1
+    run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
     assert_eq "$rc" "0" "install.sh exit code"
 }
 
@@ -202,7 +202,7 @@ cp "$settings_json" "$sandbox/settings.before"
 # reference file shows whether the run touched the file at all.
 touch -t 200001010000 "$settings_json"
 touch -t 200001020000 "$sandbox/settings.ref"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "a re-run exit code"
 if ! cmp -s "$sandbox/settings.before" "$settings_json"; then
     fail "a re-run leaves settings.json byte-identical"
@@ -251,7 +251,7 @@ echo "=== install.sh: hooks already wired, entry missing (an existing consumer's
 install_into_consumer ""
 jq 'del(.sandbox)' "$settings_json" > "$sandbox/settings.new"
 cat "$sandbox/settings.new" > "$settings_json"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "the migration re-run exit code"
 assert_eq "$(deny_of "$settings_json")" '["./plugin-dev"]' \
     "a wired consumer without the entry gets it"
@@ -271,7 +271,7 @@ install_into_consumer ""
 # the settings write: the toolkit committed, the justfile import written but
 # not committed, no settings file.
 rm "$settings_json"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "the resumed install exit code"
 # The run did not vendor, so it cannot tell a stopped first install from a
 # finished one: the commit step, and the manual for whatever setup is left.
@@ -290,7 +290,7 @@ jq 'del(.hooks.SessionStart)
     | .hooks.PreToolUse |= map(select(.hooks[0].command | contains("dogfood.sh") | not))' \
     "$settings_json" > "$sandbox/settings.new"
 cat "$sandbox/settings.new" > "$settings_json"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "the dogfood-only re-run exit code"
 assert_contains "$out" "wired the version-guard and dogfood hooks" "the dogfood hooks are added"
 # Only vendoring prints the setup steps: an established consumer gets the commit step.
@@ -302,7 +302,7 @@ echo "=== install.sh: fully wired, hand-formatted settings file (a reformat-only
 install_into_consumer ""
 jq --tab . "$settings_json" > "$sandbox/settings.new"
 cat "$sandbox/settings.new" > "$settings_json"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "the reformat re-run exit code"
 if grep -q 'already installed, nothing to do' <<<"$out"; then
     fail "a run that rewrote the file does not claim nothing to do"
@@ -315,7 +315,7 @@ jq --tab . "$settings_json" > "$sandbox/settings.new"
 cat "$sandbox/settings.new" > "$settings_json"
 sed -i.bak '/^import .plugin-dev\/release.just.$/d' "$consumer/justfile"
 rm -f "$consumer/justfile.bak"
-run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/toolkit/install.sh"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "the mixed re-run exit code"
 assert_contains "$out" "justfile (added import)" "the justfile change is reported"
 assert_contains "$out" "settings.json (rewritten into jq's format)" "the rewrite is named beside another entry"

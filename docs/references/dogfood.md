@@ -34,7 +34,7 @@ through, on CC 2.1.284.
 
 ## One script, three subcommands, rooted at its own location
 
-`toolkit/dogfood.sh` carries `sync`, `pre-tool` (the copy guard) and
+`plugin-dev/dogfood.sh` carries `sync`, `pre-tool` (the copy guard) and
 `session-start` (the check). Each finds the repo root as the physical parent of
 the script's own directory, never from `CLAUDE_PROJECT_DIR` or a hook payload's
 `cwd`. A resumed session's `SessionStart` fires with the resuming process's cwd,

@@ -46,37 +46,39 @@ alternatives that were rejected.
 - **`just check-refs`** — refuses a Markdown link whose target is missing, and a
   shipped file's link out of `dist.include`; a plugin adds it to its own
   `precommit` (nothing in `release.just` depends on it), see
-  [Reference check](toolkit/README.md#reference-check).
+  [Reference check](plugin-dev/README.md#reference-check).
 - **`just check-size`** — refuses a file over 20000 bytes, or 10000 for a
   `SKILL.md`, minus the entries of a root `size.exempt`; a plugin adds it to its
   own `precommit` (nothing in `release.just` depends on it), see
-  [Size check](toolkit/README.md#size-check).
+  [Size check](plugin-dev/README.md#size-check).
 - **`just check-frontmatter`** — refuses a skill, agent or command whose
   frontmatter is missing, not YAML, or breaks the toolkit's field rules; a
   plugin adds it to its own `precommit` (nothing in `release.just` depends on
-  it), see [Frontmatter check](toolkit/README.md#frontmatter-check).
+  it), see [Frontmatter check](plugin-dev/README.md#frontmatter-check).
 - **`just check-modes`** — refuses a vendored script that starts with `#!` but
   is not executable; a plugin adds it to its own `precommit` (nothing in
-  `release.just` depends on it), see [Mode check](toolkit/README.md#mode-check).
+  `release.just` depends on it), see
+  [Mode check](plugin-dev/README.md#mode-check).
 - **`just update-plugin-dev [dist-vX.Y.Z]`** — pulls a newer toolkit version in
   and prints the migration notes for the range crossed.
 - **An opt-in `dist` branch** — a plugin that lists its shipped paths in
   `dist.include` has each release publish a branch holding only those paths; see
-  [The dist branch](toolkit/README.md#the-dist-branch).
+  [The dist branch](plugin-dev/README.md#the-dist-branch).
 - **A version-guard hook** that refuses agent edits to the manifest's
   `.version`, with a verbose agent-facing refusal and a one-line human notice.
 - **A `claude` shim** that loads the plugin from a synced copy in
-  `dist/plugin/`; see [Dogfooding](toolkit/README.md#dogfooding).
+  `dist/plugin/`; see [Dogfooding](plugin-dev/README.md#dogfooding).
 - **`just dogfood`** — syncs the working tree (only the `dist.include` paths,
   where the plugin has one) into that copy, the only step that does; see
-  [Dogfooding](toolkit/README.md#dogfooding).
+  [Dogfooding](plugin-dev/README.md#dogfooding).
 - **Opt-in gate sentinels and a quiet bats runner** — `gates.just` lets a
   `precommit` skip itself while the files it reads are unchanged, and
   `run-bats.sh` prints failures and a pass count in place of the TAP stream; see
-  [Gate sentinels](toolkit/README.md#gate-sentinels).
+  [Gate sentinels](plugin-dev/README.md#gate-sentinels).
 
-[toolkit/README.md](toolkit/README.md) is the manual for all of it, and ships
-with the vendored copy — that is the file a plugin maintainer reads day to day.
+[plugin-dev/README.md](plugin-dev/README.md) is the manual for all of it, and
+ships with the vendored copy — that is the file a plugin maintainer reads day to
+day.
 
 ## Installing in a plugin
 
@@ -92,7 +94,7 @@ curl -fsSL "https://raw.githubusercontent.com/$repo/$tag/install.sh" \
     | bash -s -- "$tag"
 ```
 
-A `dist-` tag's root tree *is* `toolkit/`, so that URL serves exactly the
+A `dist-` tag's root tree *is* `plugin-dev/`, so that URL serves exactly the
 `install.sh` the plugin is about to vendor, at exactly the ref it vendors —
 there is no separate download channel to keep in step. Passing `$tag` on to the
 script makes the installer and the vendored tree one release by construction,
@@ -135,8 +137,8 @@ git add plugin-dev justfile .claude/settings.json
 git commit -m "add claude-plugin-dev toolkit"
 ```
 
-Then follow the manual's [Dogfooding](toolkit/README.md#dogfooding) →
-[Setup](toolkit/manual/dogfood.md#setup), which ends with a first
+Then follow the manual's [Dogfooding](plugin-dev/README.md#dogfooding) →
+[Setup](plugin-dev/manual/dogfood.md#setup), which ends with a first
 `just dogfood`. The `SessionStart` hook the install wired warns on every session
 until the shim is on PATH, the sync refuses to run until git ignores the copy,
 and a launch before `just dogfood` has created it starts without the plugin and
@@ -182,7 +184,7 @@ never edits files outside `plugin-dev/`.
 Then run `just --list` before considering the pull done: a version that requires
 a consumer-side change makes `just` refuse to compile *any* recipe, and nothing
 else announces it until an unrelated recipe run days later.
-[toolkit/README.md](toolkit/README.md) has the full procedure.
+[plugin-dev/README.md](plugin-dev/README.md) has the full procedure.
 
 **Never hand-edit `plugin-dev/` in a consumer.** It is subtree-managed content
 owned by this repo; local edits diverge from every other consumer and conflict
@@ -191,7 +193,7 @@ on the next pull. Change the source here, cut a release, and pull the tag.
 ## Versioning
 
 Each release cuts **two** tags. `vX.Y.Z` is the source tag; `dist-vX.Y.Z` is a
-`git subtree split --prefix=toolkit` of the same commit, so its root tree is
+`git subtree split --prefix=plugin-dev` of the same commit, so its root tree is
 exactly the consumer-facing files. Consumers vendor the `dist-` tag —
 `git subtree` copies a ref's *root* tree, and this repo's root is its own
 working environment (a `memory` submodule, `.claude/`, `CLAUDE.md`, its own
@@ -203,8 +205,8 @@ one they picked. That is still tag-pinning: the resolution happens once, and the
 subtree commit records the exact tag vendored, so an old consumer checkout still
 names the toolkit content it carries.
 
-`toolkit/VERSION` holds the last-released version in plain text, because tags do
-not propagate through a subtree pull — `cat plugin-dev/VERSION` is the
+`plugin-dev/VERSION` holds the last-released version in plain text, because tags
+do not propagate through a subtree pull — `cat plugin-dev/VERSION` is the
 authoritative answer from inside a consumer.
 
 ## Requirements
@@ -214,7 +216,7 @@ consumer plugin.
 
 ## Working on the toolkit itself
 
-`toolkit/` is the shipped boundary: everything under it, and nothing else,
+`plugin-dev/` is the shipped boundary: everything under it, and nothing else,
 reaches a consumer. The repo root is this repo's own working environment and
 stays here. Adding or removing a shipped file means updating the list in
 `tests/dist-tree-test.sh`, which fails otherwise.
@@ -224,7 +226,7 @@ just precommit    # shellcheck + bash -n + the test scripts
 just release [patch|minor|major]
 ```
 
-`release` bumps `toolkit/VERSION`, commits `release: X.Y.Z`, cuts both tags,
+`release` bumps `plugin-dev/VERSION`, commits `release: X.Y.Z`, cuts both tags,
 pushes, and creates the GitHub release. It refuses to run on a dirty tree —
 except `TASK.md` and `TODO.md`, which ride the release commit — or when
 `VERSION` disagrees with the latest tag — the same invariant the consumer recipe

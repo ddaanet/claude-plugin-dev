@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-refs.sh with a `build` recipe, against real
+# End-to-end test of plugin-dev/check-refs.sh with a `build` recipe, against real
 # git repos in a temp dir.
 #
 # Scope: on disk, with a dist.include, a public build recipe and no --shipped,
@@ -22,7 +22,7 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-refs.sh"
+check="$repo_root/plugin-dev/check-refs.sh"
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_NOSYSTEM=1

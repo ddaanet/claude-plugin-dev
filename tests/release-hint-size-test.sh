@@ -134,7 +134,7 @@ STUB
   "license": "MIT"
 }
 JSON
-    cp "$repo_root"/toolkit/*.sh "$plugin/plugin-dev/"
+    cp "$repo_root"/plugin-dev/*.sh "$plugin/plugin-dev/"
     git -C "$plugin" add -A
     git -C "$plugin" commit -qm "init"
     git -C "$plugin" tag -a v1.2.3 -m "Release 1.2.3"
@@ -193,7 +193,7 @@ echo "=== resume hint names the tag already on origin ==="
 # in the ladder has time to finish writing before `grep -qxF` exits on its
 # early match, so the SIGPIPE/pipefail hazard slice 2 exercises at >=1 MB does
 # not manifest here — this scenario is expected to pass against unchanged
-# `toolkit/release.sh` and establishes only that the fixture reaches the
+# `plugin-dev/release.sh` and establishes only that the fixture reaches the
 # ladder and that branch 1 is the one that fires.
 #
 # Origin's real copy of v1.2.3 is deleted too, so the stub is the ONLY source

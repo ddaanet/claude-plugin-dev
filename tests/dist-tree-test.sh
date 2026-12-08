@@ -8,8 +8,8 @@
 # docs, plans and tests.
 #
 # The fix is that consumers pull a `dist-vX.Y.Z` ref produced by
-# `git subtree split --prefix=toolkit`, whose root IS toolkit/. This test
-# pins toolkit/'s contents exactly -- the tree the next dist tag is cut from.
+# `git subtree split --prefix=plugin-dev`, whose root IS plugin-dev/. This test
+# pins plugin-dev/'s contents exactly -- the tree the next dist tag is cut from.
 # An added file there is shipped to every consumer, so it must be a
 # deliberate edit to the list below, not a silent inheritance.
 #
@@ -73,8 +73,8 @@ EOF
 # is the one that leaks. Every non-ignored file, tracked or not, is what the next
 # `git add` can stage and what the precommit sentinel hashes: read from the
 # index instead, a file added after a cached pass would never be checked.
-echo "=== toolkit/ holds exactly the consumer-facing set ==="
-actual="$(git ls-files --cached --others --exclude-standard toolkit/ | sed 's|^toolkit/||' | sort)"
+echo "=== plugin-dev/ holds exactly the consumer-facing set ==="
+actual="$(git ls-files --cached --others --exclude-standard plugin-dev/ | sed 's|^plugin-dev/||' | sort)"
 
 # Migration notes are shipped guidance, one optional note per release. Any
 # file of exactly that shape is allowed without editing the list above;
@@ -83,22 +83,22 @@ migration_notes="$(printf '%s\n' "$actual" | grep '^migrations/' || true)"
 if [ -n "$migration_notes" ]; then
     bad="$(printf '%s\n' "$migration_notes" | grep -v '^migrations/v[0-9][0-9.]*\.md$' || true)"
     if [ -n "$bad" ]; then
-        fail "unexpected files under toolkit/migrations/:"
+        fail "unexpected files under plugin-dev/migrations/:"
         printf '%s\n' "$bad" | sed 's/^/    /' >&2
     fi
     actual="$(printf '%s\n' "$actual" | grep -v '^migrations/' || true)"
 fi
 
 if [ "$actual" != "$expected" ]; then
-    fail "toolkit/ does not match the shipped set"
+    fail "plugin-dev/ does not match the shipped set"
     diff <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") \
         | sed 's/^/    /' >&2 || true
 fi
 
 # A shim without its execute bit is skipped by PATH lookup without a word.
-echo "=== toolkit/bin/claude is executable on disk ==="
-[ -f toolkit/bin/claude ] && [ -x toolkit/bin/claude ] \
-    || fail "toolkit/bin/claude is not an executable file on disk"
+echo "=== plugin-dev/bin/claude is executable on disk ==="
+[ -f plugin-dev/bin/claude ] && [ -x plugin-dev/bin/claude ] \
+    || fail "plugin-dev/bin/claude is not an executable file on disk"
 
 # Consumers call shipped scripts as `plugin-dev/<name>`, with no `bash` before
 # them, and a script without its execute bit fails there with "Permission
@@ -112,20 +112,20 @@ while IFS= read -r -d '' p; do
         shebang_count=$((shebang_count + 1))
         [ -x "$p" ] || fail "$p starts with #! but is not executable on disk"
     fi
-done < <(git ls-files -z --cached --others --exclude-standard toolkit/)
+done < <(git ls-files -z --cached --others --exclude-standard plugin-dev/)
 
 # Named separately from the exact-set check above: this is the specific
 # breakage consumers reported, and a bare `git submodule status` in a
 # consumer fatals repo-wide on an unregistered gitlink.
-echo "=== toolkit/ carries no submodule gitlink ==="
+echo "=== plugin-dev/ carries no submodule gitlink ==="
 # On disk a gitlink, or a nested repository not yet added, is a directory where
 # the listing otherwise holds files only.
 nested=""
 while IFS= read -r -d '' p; do
     [ -d "$p" ] && nested+="$p"$'\n'
-done < <(git ls-files -z --cached --others --exclude-standard toolkit/)
+done < <(git ls-files -z --cached --others --exclude-standard plugin-dev/)
 if [ -n "$nested" ]; then
-    fail "toolkit/ contains a gitlink (breaks consumers' git submodule status)"
+    fail "plugin-dev/ contains a gitlink (breaks consumers' git submodule status)"
 fi
 
 if [ "$failures" -ne 0 ]; then

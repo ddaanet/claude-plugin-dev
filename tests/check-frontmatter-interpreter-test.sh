@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-frontmatter.sh against real git repos in a
+# End-to-end test of plugin-dev/check-frontmatter.sh against real git repos in a
 # temp dir: the interpreter it needs.
 #
 # Scope: the interpreter is the first of `<top>/.venv/bin/python3` (top = the git
@@ -27,7 +27,7 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-check="$repo_root/toolkit/check-frontmatter.sh"
+check="$repo_root/plugin-dev/check-frontmatter.sh"
 venv_bin="$repo_root/.venv/bin"
 
 export GIT_CONFIG_GLOBAL=/dev/null

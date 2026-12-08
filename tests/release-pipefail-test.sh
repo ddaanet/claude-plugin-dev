@@ -134,7 +134,7 @@ STUB
   "license": "MIT"
 }
 JSON
-    cp "$repo_root"/toolkit/*.sh "$plugin/plugin-dev/"
+    cp "$repo_root"/plugin-dev/*.sh "$plugin/plugin-dev/"
     git -C "$plugin" add -A
     git -C "$plugin" commit -qm "init"
     git -C "$plugin" tag -a v1.2.3 -m "Release 1.2.3"
@@ -196,7 +196,7 @@ echo "=== the origin probes fail closed with pipefail stripped ==="
 # the suite would notice.
 new_sandbox "1.2.3"
 nopipefail="$plugin/plugin-dev/release-nopipefail.sh"
-sed '/^set -euo pipefail$/s//set -eu/' "$repo_root/toolkit/release.sh" > "$nopipefail"
+sed '/^set -euo pipefail$/s//set -eu/' "$repo_root/plugin-dev/release.sh" > "$nopipefail"
 grep -qx 'set -eu' "$nopipefail" || fail "pipefail-stripped copy: the set line was not rewritten"
 git -C "$plugin" remote set-url origin "$sandbox/unreachable.git"
 run_in "$plugin" bash plugin-dev/release-nopipefail.sh --resume
@@ -228,7 +228,7 @@ echo "=== pipefail-stripped release_tags failure refuses ==="
 # handled, since the emitted `exec` quotes it.
 new_sandbox "1.2.3"
 nopipefail_tags="$plugin/plugin-dev/release-nopipefail-tags.sh"
-sed '/^set -euo pipefail$/s//set -eu/' "$repo_root/toolkit/release.sh" > "$nopipefail_tags"
+sed '/^set -euo pipefail$/s//set -eu/' "$repo_root/plugin-dev/release.sh" > "$nopipefail_tags"
 grep -qx 'set -eu' "$nopipefail_tags" || fail "pipefail-stripped copy: the set line was not rewritten"
 git_wrapper_dir="$sandbox/git-wrapper"
 mkdir -p "$git_wrapper_dir"
@@ -280,7 +280,7 @@ echo "=== pipefail-stripped release_tags failure publishes nothing ==="
 new_sandbox "1.2.3"
 make_virgin "1.2.3"
 nopipefail_tags="$plugin/plugin-dev/release-nopipefail-tags.sh"
-sed '/^set -euo pipefail$/s//set -eu/' "$repo_root/toolkit/release.sh" > "$nopipefail_tags"
+sed '/^set -euo pipefail$/s//set -eu/' "$repo_root/plugin-dev/release.sh" > "$nopipefail_tags"
 grep -qx 'set -eu' "$nopipefail_tags" || fail "pipefail-stripped copy: the set line was not rewritten"
 git_wrapper_dir="$sandbox/git-wrapper"
 mkdir -p "$git_wrapper_dir"

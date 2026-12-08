@@ -246,7 +246,7 @@ each need an exemption.
 The convention is a recommendation in the manual, not a check: a plugin that
 lists `docs` ships its design and nothing refuses it, since only the plugin
 knows which of its pages are meant to ship. The toolkit applies it to itself.
-Its chapters moved from `toolkit/docs/` to `toolkit/manual/`, which the
+Its chapters moved from `plugin-dev/docs/` to `plugin-dev/manual/`, which the
 consumer's tree shows as `plugin-dev/manual/`, so the shipped directory is named
 for what it holds and the repo's own `docs/` stays the design.
 

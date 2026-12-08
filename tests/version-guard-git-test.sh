@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/version-guard.sh against synthetic tool-event
+# End-to-end test of plugin-dev/version-guard.sh against synthetic tool-event
 # payloads. Each scenario is a real invocation of the hook with a
 # hand-crafted JSON input; assertions exit non-zero on failure.
 #
@@ -202,7 +202,7 @@ run_guard() {
     set +e
     guard_out="$(printf '%s' "$payload" \
         | env CLAUDE_PROJECT_DIR="$project" PATH="$guard_path" ${extra_env[@]+"${extra_env[@]}"} \
-              bash toolkit/version-guard.sh 2>"$guard_err")"
+              bash plugin-dev/version-guard.sh 2>"$guard_err")"
     guard_rc=$?
     set -e
 }

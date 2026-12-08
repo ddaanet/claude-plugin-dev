@@ -5,9 +5,9 @@
 #   self-release.sh [patch|minor|major]   cut a toolkit release
 #   self-release.sh --resume              finish one that landed partially
 #
-# Shares no code with toolkit/release.sh, and should not: that one releases a
+# Shares no code with plugin-dev/release.sh, and should not: that one releases a
 # plugin (a plugin.json version, a marketplace entry, one tag), this one
-# releases the toolkit (toolkit/VERSION, no marketplace, two tags -- vX.Y.Z
+# releases the toolkit (plugin-dev/VERSION, no marketplace, two tags -- vX.Y.Z
 # and the dist-vX.Y.Z split consumers vendor). Factoring the overlap together
 # would put every consumer's release path behind a branch only this repo takes.
 #
@@ -52,10 +52,10 @@ ls_remote_sha() {
 . "$(dirname "${BASH_SOURCE[0]}")/self-release-preflight.sh"
 
 bump_commit_tag() {
-    printf '%s\n' "$V" > toolkit/VERSION
-    git add toolkit/VERSION
+    printf '%s\n' "$V" > plugin-dev/VERSION
+    git add plugin-dev/VERSION
     # The handoff files common_preflight exempts ride this commit as they are
-    # on disk, as toolkit/release-publish.sh's bump_commit_tag takes them:
+    # on disk, as plugin-dev/release-publish.sh's bump_commit_tag takes them:
     # present, their content; absent, deleted. The list is every one that
     # differs from HEAD on disk or in the index, and an untracked one git does
     # not ignore. `update-index --add --remove` stages what the disk holds
@@ -74,7 +74,7 @@ bump_commit_tag() {
     # This repo's own pre-commit hook runs `just precommit`, and it can refuse.
     # Dying with the bump written and staged strands it, where common_preflight's
     # "uncommitted changes" then blocks both a re-run and --resume while naming
-    # neither the gate nor the leftover. rollback_bump puts toolkit/VERSION
+    # neither the gate nor the leftover. rollback_bump puts plugin-dev/VERSION
     # back, so satisfying the gate and re-running is the whole recovery.
     git commit -qm "release: $V" \
         || rollback_bump "commit gate refused the release commit" "${handoff[@]+"${handoff[@]}"}"
@@ -85,14 +85,14 @@ bump_commit_tag() {
 
 rollback_bump() {
     # $1=the error to die with, rest=the handoff paths bump_commit_tag staged.
-    # Restores toolkit/VERSION from HEAD and unstages those paths back to HEAD
+    # Restores plugin-dev/VERSION from HEAD and unstages those paths back to HEAD
     # in the index, whatever was staged in them before the run; their content
     # on disk is untouched.
     local why="$1"
     shift
-    git checkout HEAD -- toolkit/VERSION
+    git checkout HEAD -- plugin-dev/VERSION
     [ "$#" -eq 0 ] || git reset -q HEAD -- "$@"
-    printf 'hint: toolkit/VERSION was rolled back and nothing was tagged.\n' >&2
+    printf 'hint: plugin-dev/VERSION was rolled back and nothing was tagged.\n' >&2
     printf '      fix what was reported above, then run the same command again.\n' >&2
     die "$why"
 }
@@ -102,21 +102,21 @@ ensure_dist_tag() {
     # Consumers vendor $dist_tag, never $tag. `git subtree pull` copies a ref's
     # ROOT tree, and this repo's root is its own working environment -- the
     # memory gitlink, .claude/, CLAUDE.md, the justfile, docs, tests. Splitting
-    # toolkit/ yields a ref whose root is exactly what ships.
+    # plugin-dev/ yields a ref whose root is exactly what ships.
     if git rev-parse -q --verify "refs/tags/$dist_tag" >/dev/null; then
-        # A local dist tag is kept only if it carries the tag's own toolkit/
+        # A local dist tag is kept only if it carries the tag's own plugin-dev/
         # tree. After an amend of the release commit it carries the tree the
         # tag no longer has, and push_tag would publish it: a published dist
         # tag is never moved, so the stale tree would be what consumers vendor
         # for good. The tag's tree, never HEAD's: a resume's HEAD may be past
-        # the release with toolkit/ changed since.
-        if [ "$(git rev-parse "$dist_tag^{tree}")" != "$(git rev-parse "$tag:toolkit")" ]; then
-            printf 'hint: %s was split from a toolkit/ tree %s no longer has, as after an amend of the release commit.\n' "$dist_tag" "$tag" >&2
+        # the release with plugin-dev/ changed since.
+        if [ "$(git rev-parse "$dist_tag^{tree}")" != "$(git rev-parse "$tag:plugin-dev")" ]; then
+            printf 'hint: %s was split from a plugin-dev/ tree %s no longer has, as after an amend of the release commit.\n' "$dist_tag" "$tag" >&2
             printf '      nothing was pushed. Delete it, then the next run splits it again:\n' >&2
             printf '        git tag -d %s\n' "$dist_tag" >&2
             # shellcheck disable=SC2016  # backticks are literal markdown, not command substitution
             printf '      then run `just resume-release`.\n' >&2
-            die "local $dist_tag does not match the toolkit/ tree of $tag"
+            die "local $dist_tag does not match the plugin-dev/ tree of $tag"
         fi
         note "dist tag $dist_tag: already created locally"
         return
@@ -136,8 +136,8 @@ ensure_dist_tag() {
         return
     fi
     # Split $tag, not HEAD: on a resume HEAD has usually moved past the release
-    # commit, and the dist ref has to carry the tagged toolkit/ tree.
-    dist_sha=$(git subtree split -q --prefix=toolkit "$tag") \
+    # commit, and the dist ref has to carry the tagged plugin-dev/ tree.
+    dist_sha=$(git subtree split -q --prefix=plugin-dev "$tag") \
         || die "git subtree split of $tag failed"
     git tag -a "$dist_tag" -m "Dist $V" "$dist_sha"
     acted=1

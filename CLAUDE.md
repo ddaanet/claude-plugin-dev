@@ -11,37 +11,37 @@ inside *other* repositories — keep that inversion in mind when editing.
 
 ## Layout
 
-**`toolkit/` is the shipped boundary.** Everything under it — and nothing else —
-reaches a consumer, because `just release` cuts a `dist-vX.Y.Z` tag via
-`git subtree split --prefix=toolkit` and consumers vendor that. Adding a file to
-`toolkit/` ships it to every plugin; the repo root is this repo's own working
-environment and stays here. Adding or removing a shipped file means updating the
-list in `tests/dist-tree-test.sh`, which fails otherwise.
+**`plugin-dev/` is the shipped boundary.** Everything under it — and nothing
+else — reaches a consumer, because `just release` cuts a `dist-vX.Y.Z` tag via
+`git subtree split --prefix=plugin-dev` and consumers vendor that. Adding a file
+to `plugin-dev/` ships it to every plugin; the repo root is this repo's own
+working environment and stays here. Adding or removing a shipped file means
+updating the list in `tests/dist-tree-test.sh`, which fails otherwise.
 
 Before adding, moving or editing a shipped file, open
 [docs/toolkit-layout.md](docs/toolkit-layout.md): it says what each one is for.
 
 - `justfile` — *this repo's own* dev recipes (distinct from `release.just`).
-  Defines `precommit`, behind a sentinel from its own `toolkit/gates.just`, and
-  wraps the self-release script as `release` and `resume-release`. Root-level,
-  so it is not shipped.
+  Defines `precommit`, behind a sentinel from its own `plugin-dev/gates.just`,
+  and wraps the self-release script as `release` and `resume-release`.
+  Root-level, so it is not shipped.
 - `scripts/self-release.sh` — this repo's own release flow, the counterpart of
-  `toolkit/release.sh` and deliberately not shared with it: that one releases a
-  plugin, this one releases the toolkit (`toolkit/VERSION`, no marketplace, two
-  tags). Same shape, though — every step past the local commit is probed before
-  it is taken, so `--resume` finishes a run that died mid-flight. Root-level, so
-  it is not shipped; covered by `tests/self-release-*-test.sh`. Its preflights
-  live in the sourced sibling `scripts/self-release-preflight.sh`, split off to
-  stay under the size cap.
+  `plugin-dev/release.sh` and deliberately not shared with it: that one releases
+  a plugin, this one releases the toolkit (`plugin-dev/VERSION`, no marketplace,
+  two tags). Same shape, though — every step past the local commit is probed
+  before it is taken, so `--resume` finishes a run that died mid-flight.
+  Root-level, so it is not shipped; covered by `tests/self-release-*-test.sh`.
+  Its preflights live in the sourced sibling
+  `scripts/self-release-preflight.sh`, split off to stay under the size cap.
 - `scripts/run-suites.sh` — runs the `tests/*-test.sh` suites for `precommit`,
   eight in parallel. Safe because each suite builds its fixtures under its own
   `mktemp` directory and only reads the repo; a suite that writes a fixed path
   breaks that. Root-level, so it is not shipped.
 - `README.md` — presents this repo and carries the consumer install and update
   instructions. Root-level, so it is not shipped: the vendored manual is
-  `toolkit/README.md`, and a change to the install or update flow has to land in
-  both — `tests/doc-sync-test.sh` enforces that over the command blocks the two
-  sections share.
+  `plugin-dev/README.md`, and a change to the install or update flow has to land
+  in both — `tests/doc-sync-test.sh` enforces that over the command blocks the
+  two sections share.
 - `docs/design.md` — the design hub: motivation, requirements, and a one-line
   conclusion per decision and per limitation. States what the toolkit *is*. Read
   it first and open only the node you need.
@@ -71,26 +71,26 @@ just precommit
 ```
 
 Runs `bash -n` and `shellcheck` on the shell scripts,
-`check-refs.sh --shipped toolkit` over this repo's own Markdown, `check-size.sh`
-over every file, `check-modes.sh` over `toolkit/`, a private `_import-check`
-that imports `release.just` into a stub consumer to catch justfile syntax errors
-(it imports `gates.just` beside it too), and then **every test under `tests/`**,
-found by the `tests/*-test.sh` glob and run eight at a time by
-`scripts/run-suites.sh`, which prints each suite's output whole and lists the
-failures, so a new suite is gated with no list to edit, each suite described in
-[tests/CLAUDE.md](tests/CLAUDE.md). A green `precommit` — including the one a
-pre-commit hook runs — is therefore evidence the whole release suite passed, not
-just the linters. **One script under test per suite file**, each carrying its
-own copy of the small assertion harness rather than sourcing a shared one: a
-suite that can be read and run alone is worth more than the duplicated six
-lines. **No suite file passes 20000 bytes**: a suite that would is split along
-its scenario groups into sibling files, each with its own fixture setup, and
-`check-size.sh` fails the gate otherwise. It also runs `whitespace` and
-`format-docs`, which needs rumdl: `uv sync` once, and the recipe finds
+`check-refs.sh --shipped plugin-dev` over this repo's own Markdown,
+`check-size.sh` over every file, `check-modes.sh` over `plugin-dev/`, a private
+`_import-check` that imports `release.just` into a stub consumer to catch
+justfile syntax errors (it imports `gates.just` beside it too), and then
+**every test under `tests/`**, found by the `tests/*-test.sh` glob and run eight
+at a time by `scripts/run-suites.sh`, which prints each suite's output whole and
+lists the failures, so a new suite is gated with no list to edit, each suite
+described in [tests/CLAUDE.md](tests/CLAUDE.md). A green `precommit` — including
+the one a pre-commit hook runs — is therefore evidence the whole release suite
+passed, not just the linters. **One script under test per suite file**, each
+carrying its own copy of the small assertion harness rather than sourcing a
+shared one: a suite that can be read and run alone is worth more than the
+duplicated six lines. **No suite file passes 20000 bytes**: a suite that would
+is split along its scenario groups into sibling files, each with its own fixture
+setup, and `check-size.sh` fails the gate otherwise. It also runs `whitespace`
+and `format-docs`, which needs rumdl: `uv sync` once, and the recipe finds
 `.venv/bin/rumdl` whether or not direnv has exported it. Must be green before
 committing.
 
-The recipe is gated by `toolkit/gates.just`: `sentinel-guard` over every
+The recipe is gated by `plugin-dev/gates.just`: `sentinel-guard` over every
 non-ignored file but the `memory` gitlink, then the two formatters, then
 `hash-sentinel`, the checks and `record-sentinel`, so a run over an unchanged
 tree prints `precommit: cached (inputs unchanged)` and formats nothing. A run
@@ -114,20 +114,20 @@ unmerged path is skipped and fails the recipe.
 just release [patch|minor|major]
 ```
 
-Reads `toolkit/VERSION`, bumps, commits `release: X.Y.Z` (the gitmoji commit-msg
-hook lands it as `🔖 X.Y.Z`; nothing probes the subject), tags, cuts the
-`dist-vX.Y.Z` split tag consumers vendor, pushes main + both tags, and creates a
-GitHub release. It runs from `main` or `dev` and never changes branch: after a
-fetch it requires local and origin `main` to be ancestors of `HEAD`,
+Reads `plugin-dev/VERSION`, bumps, commits `release: X.Y.Z` (the gitmoji
+commit-msg hook lands it as `🔖 X.Y.Z`; nothing probes the subject), tags, cuts
+the `dist-vX.Y.Z` split tag consumers vendor, pushes main + both tags, and
+creates a GitHub release. It runs from `main` or `dev` and never changes branch:
+after a fetch it requires local and origin `main` to be ancestors of `HEAD`,
 fast-forwards local `main` to the release commit without a checkout, and pushes
 that commit to `main`, never `dev`. When origin's `main` moved, the resume's
 preflight refuses with a merge hint; on the resume after that merge, local
 `main` fast-forwards to the merged `HEAD`, which is what is pushed, later `dev`
 commits included. See docs/references/self-release.md. Refuses to run on a dirty
 tree (`TASK.md` and `TODO.md` are exempt and ride the release commit, as
-`memory` is exempt) or when `toolkit/VERSION` disagrees with the latest tag
+`memory` is exempt) or when `plugin-dev/VERSION` disagrees with the latest tag
 (same invariant as the consumer release recipe protects on `plugin.json`), and
-refuses to bump while the *current* `toolkit/VERSION` is tagged but not fully
+refuses to bump while the *current* `plugin-dev/VERSION` is tagged but not fully
 published — tags on origin, GitHub release — because that state passes every
 other guard and a re-run would publish the next version while stranding the one
 whose push failed.
@@ -136,7 +136,7 @@ whose push failed.
 just resume-release
 ```
 
-Finishes a release that landed partially, from `toolkit/VERSION`'s current
+Finishes a release that landed partially, from `plugin-dev/VERSION`'s current
 value. Every remaining step is probed before it is taken, so running it on a
 complete release says so and does nothing. It depends on no gate, for the reason
 `release.just` gives consumers: a prerelease that already passed must not have
@@ -185,7 +185,7 @@ ref" for the reasoning.
   optional fourth argument and rewrites that entry in place — the consumer's
   matcher survives — instead of appending a second version-guard beside it. Only
   the version-guard call passes it.
-- **Root-level scripts are not hardened to match `toolkit/`.**
+- **Root-level scripts are not hardened to match `plugin-dev/`.**
   `scripts/self-release.sh` and the `justfile` recipes serve one maintainer, who
   can read the script; a guard the shipped scripts carry for consumers (such as
   `branch_preflight`'s held-`main` probe) is no reason to port it here. A late
@@ -214,7 +214,7 @@ ref" for the reasoning.
   design-significant change always carries and a point-fix does not need. No
   dated record is written beside the design.
 - **A breaking release ships a migration note that says so in its first line,
-  from 0.15.0 on.** `toolkit/migrations/vX.Y.Z.md` opens with the heading
+  from 0.15.0 on.** `plugin-dev/migrations/vX.Y.Z.md` opens with the heading
   `# Migrating to X.Y.Z (breaking)`; a consumer that pulls the release can
   otherwise break with no step taken. Earlier notes carry no marker, so an
   unmarked note before 0.15.0 says nothing. A release that only adds opt-in
@@ -224,7 +224,7 @@ ref" for the reasoning.
 ## Non-goals for this repo
 
 - Don't add a `.claude-plugin/plugin.json` here. It is not a Claude Code plugin.
-  The `toolkit/VERSION` file is the source of truth.
+  The `plugin-dev/VERSION` file is the source of truth.
 - Don't run `release.just`'s recipes from this repo. They expect a
   consumer-shaped layout (`.claude-plugin/plugin.json`, a `precommit` recipe)
   and will fail or produce nonsense here. Use the local `release` recipe in this

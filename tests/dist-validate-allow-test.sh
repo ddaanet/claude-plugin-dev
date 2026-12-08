@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/dist.sh's validate subcommand given a source
+# End-to-end test of plugin-dev/dist.sh's validate subcommand given a source
 # commit, against real git repos in a temp dir: a dist.validate-allow file in
 # that commit lists the warning paths `claude plugin validate --strict` may
 # report and still pass. `claude` is a stub on PATH that logs its argv, prints
@@ -22,7 +22,7 @@ unset $(git rev-parse --local-env-vars)
 unset CDPATH   # else `cd` may echo its target into a $(cd … && pwd) capture
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-dist="$repo_root/toolkit/dist.sh"
+dist="$repo_root/plugin-dev/dist.sh"
 
 # Keep the host's git identity and config out of the fixtures.
 export GIT_CONFIG_GLOBAL=/dev/null

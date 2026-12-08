@@ -56,11 +56,11 @@ the consumer registered is fine. `.claude/settings.json` and `CLAUDE.md` are
 read by Claude Code for the directory an agent works in, so a consumer's agent
 operating under `plugin-dev/` picked up this repo's hooks and instructions.
 
-The consumer-facing files therefore live under `toolkit/`, and `just release`
-cuts a second tag per release: `git subtree split --prefix=toolkit` yields a
-commit whose root **is** `toolkit/`, tagged `dist-vX.Y.Z`. Consumers vendor
+The consumer-facing files therefore live under `plugin-dev/`, and `just release`
+cuts a second tag per release: `git subtree split --prefix=plugin-dev` yields a
+commit whose root **is** `plugin-dev/`, tagged `dist-vX.Y.Z`. Consumers vendor
 that. `tests/dist-tree-test.sh` pins the shipped set exactly, so adding a file
-to `toolkit/` is a deliberate act rather than a silent inheritance.
+to `plugin-dev/` is a deliberate act rather than a silent inheritance.
 
 Both `install.sh` and `update-plugin-dev` accept **only** a `dist-v*` ref. Every
 other ref — source tag, branch, sha — resolves to the root tree and so
@@ -186,7 +186,7 @@ prompt or in the human's shell. The `.git` hooks and config that
 so that call needs nothing. `update-plugin-dev` does not re-run `install.sh`, so
 an existing consumer adds the entry by re-running it from its own shell, or by
 hand
-([the migration note](../../toolkit/migrations/v0.18.0.md)).
+([the migration note](../../plugin-dev/migrations/v0.18.0.md)).
 
 Re-running `install.sh` repairs the wiring. The version-guard's earlier unquoted
 command is requoted in place, under whatever matcher the consumer gave it,
@@ -209,13 +209,13 @@ step is worth more than the conceptual purity of separation.
 The README resolves the newest `dist-` tag with `ls-remote` (so the block never
 names a version and cannot go stale), fetches that tag's root `install.sh` over
 HTTPS, and pipes it to bash with the same tag as its argument. A `dist-` ref's
-root tree *is* `toolkit/`, so the URL serves the very file the plugin is about
-to vendor, at the ref it vendors: no second distribution channel exists to fall
-out of step with the dist lineage, and no release asset has to be uploaded and
-kept correct. Passing the tag through spares `install.sh` the `ls-remote` on its
-no-ref path and, more to the point, makes fetched script and vendored tree one
-release by construction — they are otherwise two independent queries, over HTTPS
-here and the SSH `TOOLKIT_URL` there.
+root tree *is* `plugin-dev/`, so the URL serves the very file the plugin is
+about to vendor, at the ref it vendors: no second distribution channel exists to
+fall out of step with the dist lineage, and no release asset has to be uploaded
+and kept correct. Passing the tag through spares `install.sh` the `ls-remote` on
+its no-ref path and, more to the point, makes fetched script and vendored tree
+one release by construction — they are otherwise two independent queries, over
+HTTPS here and the SSH `TOOLKIT_URL` there.
 
 Fetching to a file and running that is rejected. Its usual justification — the
 script can be inspected before execution — describes nothing that happens: every

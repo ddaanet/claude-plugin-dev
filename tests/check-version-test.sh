@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/check-version.sh against hand-crafted
+# End-to-end test of plugin-dev/check-version.sh against hand-crafted
 # plugin.json / marketplace.json fixtures. Each scenario is a real
 # invocation; assertions exit non-zero on failure.
 #
@@ -47,7 +47,7 @@ market="$proj/marketplace.json"
 # explicit marketplace path is given.
 echo "=== check-version (MARKETPLACE_DIR unset: skip) ==="
 set +e
-out="$(env -u MARKETPLACE_DIR bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" 2>&1)"
+out="$(env -u MARKETPLACE_DIR bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "0" "check-version MARKETPLACE_DIR-unset exit code"
@@ -57,7 +57,7 @@ grep -q "MARKETPLACE_DIR not set" <<<"$out" \
 # check-version skips non-fatally when the marketplace file doesn't exist.
 echo "=== check-version (marketplace.json missing: skip) ==="
 set +e
-out="$(bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" "$proj/no-such-marketplace.json" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" "$proj/no-such-marketplace.json" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "0" "check-version missing-marketplace exit code"
@@ -67,7 +67,7 @@ assert_eq "$rc" "0" "check-version missing-marketplace exit code"
 echo "=== check-version (no entry: skip) ==="
 jq -n '{plugins: []}' > "$market"
 set +e
-out="$(bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "0" "check-version no-entry exit code"
@@ -79,7 +79,7 @@ grep -q "no fixture entry" <<<"$out" \
 echo "=== check-version (in sync: pass) ==="
 jq -n '{plugins: [{name: "fixture", version: "1.2.3"}]}' > "$market"
 set +e
-out="$(bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "0" "check-version in-sync exit code"
@@ -90,7 +90,7 @@ grep -q "in sync (1.2.3)" <<<"$out" \
 echo "=== check-version (drift: fail) ==="
 jq -n '{plugins: [{name: "fixture", version: "1.2.2"}]}' > "$market"
 set +e
-out="$(bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "1" "check-version drift exit code"
@@ -103,7 +103,7 @@ grep -q "version drift" <<<"$out" \
 echo "=== check-version (marketplace has no plugins list: fail) ==="
 jq -n '{name: "m"}' > "$market"
 set +e
-out="$(bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "1" "check-version no-plugins-list exit code"
@@ -118,7 +118,7 @@ fi
 echo "=== check-version (marketplace is not JSON: fail) ==="
 printf '{"plugins": [\n' > "$market"
 set +e
-out="$(bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "1" "check-version unparseable-marketplace exit code"
@@ -133,7 +133,7 @@ fi
 echo "=== check-version (plugins list holds a non-object: fail) ==="
 jq -n '{plugins: ["x"]}' > "$market"
 set +e
-out="$(bash toolkit/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/.claude-plugin/plugin.json" "$market" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "1" "check-version non-object-entry exit code"
@@ -146,7 +146,7 @@ echo "=== check-version (plugin.json has no name: fail) ==="
 jq 'del(.name)' "$proj/.claude-plugin/plugin.json" > "$proj/nameless.json"
 jq -n '{plugins: []}' > "$market"
 set +e
-out="$(bash toolkit/check-version.sh "$proj/nameless.json" "$market" 2>&1)"
+out="$(bash plugin-dev/check-version.sh "$proj/nameless.json" "$market" 2>&1)"
 rc=$?
 set -e
 assert_eq "$rc" "1" "check-version nameless-manifest exit code"

@@ -87,7 +87,7 @@ dotfiles).
 ## Versioning
 
 Each release cuts **two** tags. `vX.Y.Z` is the source tag; `dist-vX.Y.Z` is
-what consumers vendor — a `git subtree split --prefix=toolkit` of the same
+what consumers vendor — a `git subtree split --prefix=plugin-dev` of the same
 commit, so its root tree is only the consumer-facing files. Vendoring a source
 tag would copy this repo's whole working environment (its `memory` submodule,
 `.claude/`, `CLAUDE.md`, its own justfile) into the plugin, so both `install.sh`
@@ -111,7 +111,7 @@ curl -fsSL "https://raw.githubusercontent.com/$repo/$tag/install.sh" \
     | bash -s -- "$tag"
 ```
 
-A `dist-` tag's root tree *is* `toolkit/`, so that URL serves the same
+A `dist-` tag's root tree *is* `plugin-dev/`, so that URL serves the same
 `install.sh` the plugin is about to vendor, at the same ref. Handing the
 resolved tag to the script keeps the two in lockstep and saves it a second
 `ls-remote`.

@@ -12,9 +12,9 @@ Neither release flow hardcodes `main`: each reads the default branch from
 if unset. Lets the recipe work on `master`, `trunk`, fork-default branches,
 etc., with no behaviour change in the common case.
 
-What the name is used for differs by flow. The consumer flow in `toolkit/` runs
-from that branch or from the literal `dev`, refuses every other branch and a
-detached `HEAD`, and never changes branch. This repo's own flow,
+What the name is used for differs by flow. The consumer flow in `plugin-dev/`
+runs from that branch or from the literal `dev`, refuses every other branch and
+a detached `HEAD`, and never changes branch. This repo's own flow,
 `scripts/self-release.sh`, accepts the same two; the reasoning is in
 [self-release.md](self-release.md). Both publish the tag's commit to the default
 branch from either, and never push `dev`: later `dev` commits are not part of

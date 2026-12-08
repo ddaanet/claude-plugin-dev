@@ -131,15 +131,15 @@ STUB
     git init -q --bare -b main "$repo-origin.git"
     git -C "$repo" remote add origin "$repo-origin.git"
 
-    mkdir -p "$repo/toolkit"
-    printf '0.1.0\n' > "$repo/toolkit/VERSION"
-    printf '# shipped manual\n' > "$repo/toolkit/README.md"
+    mkdir -p "$repo/plugin-dev"
+    printf '0.1.0\n' > "$repo/plugin-dev/VERSION"
+    printf '# shipped manual\n' > "$repo/plugin-dev/README.md"
     printf 'this file is the dev environment, not the dist tree\n' > "$repo/ROOT-ONLY.md"
     git -C "$repo" add -A
     git -C "$repo" commit -qm "init"
     git -C "$repo" tag -a v0.1.0 -m "Release 0.1.0"
     local dist_sha
-    dist_sha=$(git -C "$repo" subtree split -q --prefix=toolkit v0.1.0)
+    dist_sha=$(git -C "$repo" subtree split -q --prefix=plugin-dev v0.1.0)
     git -C "$repo" tag -a dist-v0.1.0 -m "Dist 0.1.0" "$dist_sha"
     git -C "$repo" push -q -u origin main
     git -C "$repo" push -q origin v0.1.0 dist-v0.1.0
@@ -159,8 +159,8 @@ commit_in_repo() {
 hand_release() {
     # What bump_commit_tag leaves, built by hand on the checked-out branch: the
     # script under test is not the one that cuts a release from dev here.
-    printf '0.2.0\n' > "$repo/toolkit/VERSION"
-    git -C "$repo" add toolkit/VERSION
+    printf '0.2.0\n' > "$repo/plugin-dev/VERSION"
+    git -C "$repo" add plugin-dev/VERSION
     git -C "$repo" commit -qm "release: 0.2.0"
     git -C "$repo" tag -a v0.2.0 -m "Release 0.2.0"
     release_sha=$(rev HEAD)
@@ -171,7 +171,7 @@ complete_release() {
     # at the release commit, all pushed, and the GitHub release present.
     hand_release
     local dist_sha
-    dist_sha=$(git -C "$repo" subtree split -q --prefix=toolkit v0.2.0)
+    dist_sha=$(git -C "$repo" subtree split -q --prefix=plugin-dev v0.2.0)
     git -C "$repo" tag -a dist-v0.2.0 -m "Dist 0.2.0" "$dist_sha"
     git -C "$repo" branch -f main HEAD
     git -C "$repo" push -q origin main v0.2.0 dist-v0.2.0
@@ -233,7 +233,7 @@ assert_eq "$rc" 1 "local main ahead: exit status"
 assert_contains "$out" "local main is not an ancestor of HEAD" "local main ahead"
 refute_tag v0.2.0 "local main ahead"
 refute_tag dist-v0.2.0 "local main ahead"
-assert_eq "$(tr -d '[:space:]' < "$repo/toolkit/VERSION")" 0.1.0 "local main ahead: VERSION"
+assert_eq "$(tr -d '[:space:]' < "$repo/plugin-dev/VERSION")" 0.1.0 "local main ahead: VERSION"
 
 echo "=== an origin main HEAD lacks refuses ==="
 new_sandbox
@@ -243,7 +243,7 @@ assert_eq "$rc" 1 "origin main ahead: exit status"
 assert_contains "$out" "origin/main is not an ancestor of HEAD" "origin main ahead"
 refute_tag v0.2.0 "origin main ahead"
 refute_tag dist-v0.2.0 "origin main ahead"
-assert_eq "$(tr -d '[:space:]' < "$repo/toolkit/VERSION")" 0.1.0 "origin main ahead: VERSION"
+assert_eq "$(tr -d '[:space:]' < "$repo/plugin-dev/VERSION")" 0.1.0 "origin main ahead: VERSION"
 
 echo "=== a resume after a later dev commit publishes the tag, not HEAD ==="
 new_sandbox
@@ -282,7 +282,7 @@ run minor
 assert_eq "$rc" 1 "origin main ahead, on main: exit status"
 assert_contains "$out" "origin/main is not an ancestor of HEAD" "origin main ahead, on main"
 refute_tag v0.2.0 "origin main ahead, on main"
-assert_eq "$(tr -d '[:space:]' < "$repo/toolkit/VERSION")" 0.1.0 "origin main ahead, on main: VERSION"
+assert_eq "$(tr -d '[:space:]' < "$repo/plugin-dev/VERSION")" 0.1.0 "origin main ahead, on main: VERSION"
 
 echo "=== a resume refuses when origin main has commits HEAD lacks, and its hint finishes it ==="
 new_sandbox
@@ -332,7 +332,7 @@ echo "=== a resume refuses a tag whose commit is off HEAD's history ==="
 new_sandbox
 hand_release
 git -C "$repo" reset -q --hard HEAD~1
-commit_in_repo toolkit/VERSION 0.2.0
+commit_in_repo plugin-dev/VERSION 0.2.0
 git -C "$repo" merge-base --is-ancestor refs/heads/main v0.2.0 \
     || fail "fixture: main cannot fast-forward to the tag, so git would refuse the move anyway"
 if git -C "$repo" merge-base --is-ancestor v0.2.0 HEAD; then
@@ -355,11 +355,11 @@ run minor
 assert_eq "$rc" 1 "hint followed: the release dies at the move"
 git -C "$repo" worktree remove --force "$sandbox/wt"
 old_dist_tree=$(rev "dist-v0.2.0^{tree}")
-printf '# amended manual\n' > "$repo/toolkit/README.md"
-git -C "$repo" add toolkit/README.md
+printf '# amended manual\n' > "$repo/plugin-dev/README.md"
+git -C "$repo" add plugin-dev/README.md
 git -C "$repo" commit -q --amend --no-edit
-[ "$(rev HEAD:toolkit)" != "$old_dist_tree" ] \
-    || fail "fixture: the amend left toolkit/ as it was, so a stale dist tag would go unseen"
+[ "$(rev HEAD:plugin-dev)" != "$old_dist_tree" ] \
+    || fail "fixture: the amend left plugin-dev/ as it was, so a stale dist tag would go unseen"
 run --resume
 assert_eq "$rc" 1 "hint followed: the amended tree refuses"
 hint_commands=$(grep -E '^ +git tag -d ' <<<"$out" || true)
@@ -368,7 +368,7 @@ run --resume
 assert_eq "$rc" 0 "hint followed: exit status"
 git -C "$repo" merge-base --is-ancestor v0.2.0 HEAD \
     || fail "hint followed: v0.2.0 is not on HEAD's history"
-assert_eq "$(rev "dist-v0.2.0^{tree}")" "$(rev v0.2.0:toolkit)" "hint followed: dist tree is the tag's toolkit"
+assert_eq "$(rev "dist-v0.2.0^{tree}")" "$(rev v0.2.0:plugin-dev)" "hint followed: dist tree is the tag's toolkit"
 
 echo "=== a resume leaves main past the tag where it is ==="
 new_sandbox

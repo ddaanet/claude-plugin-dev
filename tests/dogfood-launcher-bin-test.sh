@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/bin/claude, the dogfood launcher shim: the copy's
+# End-to-end test of plugin-dev/bin/claude, the dogfood launcher shim: the copy's
 # bin/ on the PATH it hands the next claude. Each scenario builds a consumer
 # fixture with the shim vendored at plugin-dev/bin/claude, puts a stub claude
 # behind it, and launches `claude` by PATH lookup as a developer would.
@@ -90,8 +90,8 @@ make_consumer() {
     printf '{"name":"fixture","version":"1.0.0"}\n' > "$consumer/.claude-plugin/plugin.json"
     printf '/dist/plugin/\n' > "$consumer/.gitignore"
     printf '# demo skill\n' > "$consumer/skills/demo/SKILL.md"
-    cp "$repo_root/toolkit/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
-    cp "$repo_root/toolkit/bin/claude" "$consumer/plugin-dev/bin/claude"
+    cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
+    cp "$repo_root/plugin-dev/bin/claude" "$consumer/plugin-dev/bin/claude"
     chmod +x "$consumer/plugin-dev/bin/claude"
     cat > "$stubdir/claude" <<STUB
 #!/usr/bin/env bash

@@ -169,7 +169,7 @@ JSON
     printf 'the task\n' > "$plugin/TASK.md"
     printf '%s\n' .claude-plugin README.md skills > "$plugin/dist.include"
     printf '[submodule "gitlore-memory"]\n\tpath = memory\n\turl = ./memory\n' > "$plugin/.gitmodules"
-    cp "$repo_root"/toolkit/*.sh "$plugin/plugin-dev/"
+    cp "$repo_root"/plugin-dev/*.sh "$plugin/plugin-dev/"
     git -C "$plugin" add -A
     git -C "$plugin" update-index --add --cacheinfo "160000,$mem_old,memory"
     git -C "$plugin" commit -qm "init"

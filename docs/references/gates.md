@@ -20,9 +20,9 @@ each plugin is the drift this repo exists to end, so they ship here.
 `release.just` is imported by every consumer, and its `prerelease` contract is
 mandatory. The gate sentinels are neither: a plugin whose gate is a few seconds
 long gains nothing from a cache, and one that does not trust its own input list
-is better without. So they live in `toolkit/gates.just`, imported by a line the
-consumer adds, and `release.just` neither imports nor mentions it. A consumer
-that adds nothing sees nothing. The one coupling is a name clash, which
+is better without. So they live in `plugin-dev/gates.just`, imported by a line
+the consumer adds, and `release.just` neither imports nor mentions it. A
+consumer that adds nothing sees nothing. The one coupling is a name clash, which
 `_import-check` pins by importing both into one stub: `gates.just` defines
 `plugin_dev_gate_prolog` and nothing else.
 

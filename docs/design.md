@@ -108,7 +108,7 @@ present tense.
 - Migration notes ship in the dist tree and are printed, never applied; a
   breaking release's note says so in its first line, from 0.15.0 on; earlier
   notes carry no marker, so an unmarked note before 0.15.0 says nothing.
-- `toolkit/VERSION` is the version source of truth, not the tags alone.
+- `plugin-dev/VERSION` is the version source of truth, not the tags alone.
 
 ### The release flow — [references/release-flow.md](references/release-flow.md), [references/release-branch.md](references/release-branch.md), [references/release-manifests.md](references/release-manifests.md)
 
@@ -262,13 +262,13 @@ present tense.
   both mains are checked as ancestors of `HEAD` after a fetch, before anything
   is written, and local `main` is fast-forwarded without a checkout.
 - A resume publishes only a tag whose commit is on `HEAD`'s history.
-- **A local dist tag must match its tag's `toolkit/` tree**, else the run
+- **A local dist tag must match its tag's `plugin-dev/` tree**, else the run
   refuses before pushing and prints `git tag -d`; a published one in that state
   is unreachable, so it gets no hint.
 - **It borrows the shape, not the code**: the same idempotent tail.
-- A bump is refused while the current `toolkit/VERSION` is tagged but not fully
-  published.
-- No guard ties the bump to a migration note waiting above `toolkit/VERSION`;
+- A bump is refused while the current `plugin-dev/VERSION` is tagged but not
+  fully published.
+- No guard ties the bump to a migration note waiting above `plugin-dev/VERSION`;
   one is added if a release ever lands below its note.
 - `resume-release` re-cuts `dist-vX.Y.Z` from the `vX.Y.Z` tag, never `HEAD`.
 - The clean-tree exclusions are literal pathspecs here; the release commit takes

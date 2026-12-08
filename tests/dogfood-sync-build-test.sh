@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of toolkit/dogfood.sh sync for a plugin whose justfile has a
+# End-to-end test of plugin-dev/dogfood.sh sync for a plugin whose justfile has a
 # build recipe: the working tree is copied to a scratch directory, built there,
 # and the paths dist.include lists are synced from that copy. Each scenario
 # builds a consumer fixture and runs the script as a consumer would, from its
@@ -103,9 +103,9 @@ make_consumer() {
     printf 'noise\n' > "$consumer/skills/demo/cache.log"
     printf '.claude-plugin\nskills\n' > "$consumer/dist.include"
     printf 'other:\n    @true\n' > "$consumer/justfile"
-    cp "$repo_root/toolkit/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
-    cp "$repo_root/toolkit/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
-    cp "$repo_root/toolkit/dist.sh" "$consumer/plugin-dev/dist.sh"
+    cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
+    cp "$repo_root/plugin-dev/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
+    cp "$repo_root/plugin-dev/dist.sh" "$consumer/plugin-dev/dist.sh"
     printf '#!/bin/sh\nprintf "call\\n" >> "%s/rsync.log"\nexec "%s" "$@"\n' \
         "$sandbox" "$real_rsync" > "$sandbox/shim/rsync"
     chmod +x "$sandbox/shim/rsync"
