@@ -9,6 +9,11 @@
 # suites that failed.
 set -euo pipefail
 
+# The root justfile exports PLUGIN_DEV_PLUGIN_ROOT=plugin-dev for this repo's
+# own release. Suites build fixture plugins at their own roots and set the
+# setting where a scenario wants it, so none inherits this repo's value.
+unset PLUGIN_DEV_PLUGIN_ROOT
+
 logs=$(mktemp -d "${TMPDIR:-/tmp}/run-suites.XXXXXX")
 trap 'rm -rf "$logs"' EXIT
 export logs

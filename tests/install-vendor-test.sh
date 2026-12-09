@@ -108,7 +108,8 @@ assert_clean_vendor() {
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
     mkdir -p "$toolkit/plugin-dev"
-    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
+    mkdir -p "$toolkit/plugin-dev/.claude-plugin"
+    printf '{"name": "plugin-rig", "version": "%s"}\n' "$version" > "$toolkit/plugin-dev/.claude-plugin/plugin.json"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
@@ -188,7 +189,7 @@ assert_eq "$rc" "0" "install.sh exit code"
 # Only `just dogfood` creates the copy, and a launch without one starts without
 # the plugin, so the next steps name it.
 assert_contains "$out" "just dogfood" "install.sh's next steps create the copy"
-assert_eq "$(cat "$consumer/plugin-dev/VERSION" 2>/dev/null)" "1.0.0" "install.sh vendored VERSION"
+assert_eq "$(jq -r .version "$consumer/plugin-dev/.claude-plugin/plugin.json" 2>/dev/null)" "1.0.0" "install.sh vendored the manifest version"
 assert_eq "$(git -C "$consumer" config --get submodule.memory.url)" \
     "$sandbox/consumer-memory-origin.git" "consumer's own memory submodule registration untouched"
 assert_clean_vendor "$consumer" "install.sh"
@@ -248,7 +249,7 @@ Write|Edit|NotebookEdit=$pretool_cmd" "a fresh settings.json carries version-gua
 assert_eq "$(jq -r '[.hooks.SessionStart[]? | (if has("matcher") then "matcher" else "none" end) + "=" + (.hooks[]? | .command)] | join("\n")' "$fresh_json")" \
     "none=$session_cmd" "a fresh settings.json carries the session-start hook with no matcher"
 assert_contains "$out" "dist-v2" "no-ref install names the resolved tag"
-assert_eq "$(cat "$consumer/plugin-dev/VERSION" 2>/dev/null)" "1.0.1" "no-ref install vendored the newest VERSION"
+assert_eq "$(jq -r .version "$consumer/plugin-dev/.claude-plugin/plugin.json" 2>/dev/null)" "1.0.1" "no-ref install vendored the newest manifest version"
 
 # Same failure path on the install side, from a fresh consumer (install.sh
 # only resolves when plugin-dev/ is absent).

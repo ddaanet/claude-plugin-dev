@@ -12,12 +12,10 @@ conclusions these arguments support are listed in
 `common_preflight` refuses to release from a dirty tree, in the plugin repo and
 in `MARKETPLACE_DIR` alike. One path is exempt in both: the gitlore memory
 submodule. An agent session moves it between commits by design, so its being
-ahead of HEAD is the resting state rather than unfinished work. It applies to
-this repo's own release too, where it is a literal pathspec rather than a
-`.gitmodules` lookup — see [self-release.md](self-release.md). The plugin repo
+ahead of HEAD is the resting state rather than unfinished work. The plugin repo
 also exempts its root `TASK.md` and `TODO.md`, which the release commit takes
-(see "The release commit takes the handoff files" below), and so does this
-repo's own release.
+(see "The release commit takes the handoff files" below). This repo releases
+through the same script, so both exemptions apply to it.
 
 ### `.claude/` is not exempt
 

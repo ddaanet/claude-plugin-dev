@@ -205,9 +205,9 @@ one they picked. That is still tag-pinning: the resolution happens once, and the
 subtree commit records the exact tag vendored, so an old consumer checkout still
 names the toolkit content it carries.
 
-`plugin-dev/VERSION` holds the last-released version in plain text, because tags
-do not propagate through a subtree pull — `cat plugin-dev/VERSION` is the
-authoritative answer from inside a consumer.
+`plugin-dev/.claude-plugin/plugin.json` holds the last-released version, because
+tags do not propagate through a subtree pull; a copy vendored before 0.21.0
+holds it in `plugin-dev/VERSION` instead.
 
 ## Requirements
 
@@ -218,22 +218,16 @@ consumer plugin.
 
 `plugin-dev/` is the shipped boundary: everything under it, and nothing else,
 reaches a consumer. The repo root is this repo's own working environment and
-stays here. Adding or removing a shipped file means updating the list in
-`tests/dist-tree-test.sh`, which fails otherwise.
+stays here. Adding or removing a shipped file means updating the root
+`dist.include`; `tests/dist-tree-test.sh` fails on a file it does not cover.
 
 ```sh
 just precommit    # shellcheck + bash -n + the test scripts
 just release [patch|minor|major]
 ```
 
-`release` bumps `plugin-dev/VERSION`, commits `release: X.Y.Z`, cuts both tags,
-pushes, and creates the GitHub release. It refuses to run on a dirty tree —
-except `TASK.md` and `TODO.md`, which ride the release commit — or when
-`VERSION` disagrees with the latest tag — the same invariant the consumer recipe
-protects on `plugin.json`.
-
-Don't run `release.just`'s recipes from this repo: they expect a consumer-shaped
-layout and will fail or produce nonsense here.
+`release` is `plugin-dev/release.just`'s, run on `plugin-dev/` through
+`PLUGIN_DEV_PLUGIN_ROOT=plugin-dev`, which the root justfile exports.
 
 - [docs/design.md](docs/design.md) — living rationale for every design decision;
   what the toolkit *is*.

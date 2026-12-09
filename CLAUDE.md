@@ -16,23 +16,17 @@ else — reaches a consumer, because `just release` cuts a `dist-vX.Y.Z` tag via
 `git subtree split --prefix=plugin-dev` and consumers vendor that. Adding a file
 to `plugin-dev/` ships it to every plugin; the repo root is this repo's own
 working environment and stays here. Adding or removing a shipped file means
-updating the list in `tests/dist-tree-test.sh`, which fails otherwise.
+updating the root `dist.include`, the one list of shipped paths:
+`tests/dist-tree-test.sh` fails on a file under `plugin-dev/` it does not cover.
 
 Before adding, moving or editing a shipped file, open
 [docs/toolkit-layout.md](docs/toolkit-layout.md): it says what each one is for.
 
 - `justfile` — *this repo's own* dev recipes (distinct from `release.just`).
   Defines `precommit`, behind a sentinel from its own `plugin-dev/gates.just`,
-  and wraps the self-release script as `release` and `resume-release`.
-  Root-level, so it is not shipped.
-- `scripts/self-release.sh` — this repo's own release flow, the counterpart of
-  `plugin-dev/release.sh` and deliberately not shared with it: that one releases
-  a plugin, this one releases the toolkit (`plugin-dev/VERSION`, no marketplace,
-  two tags). Same shape, though — every step past the local commit is probed
-  before it is taken, so `--resume` finishes a run that died mid-flight.
-  Root-level, so it is not shipped; covered by `tests/self-release-*-test.sh`.
-  Its preflights live in the sourced sibling
-  `scripts/self-release-preflight.sh`, split off to stay under the size cap.
+  and imports `plugin-dev/release.just` for `release` and `resume-release`,
+  exporting `PLUGIN_DEV_PLUGIN_ROOT=plugin-dev`. Root-level, so it is not
+  shipped.
 - `scripts/run-suites.sh` — runs the `tests/*-test.sh` suites for `precommit`,
   eight in parallel. Safe because each suite builds its fixtures under its own
   `mktemp` directory and only reads the repo; a suite that writes a fixed path
@@ -48,11 +42,11 @@ Before adding, moving or editing a shipped file, open
 - `docs/references/*.md` — one node per group of decisions (a large group may
   take more than one) (`distribution`, `dist-branch`, `check-refs`, `dogfood`,
   `dogfood-sync`, `gates`, `release-flow`, `release-branch`, `recovery`,
-  `failed-release`, `release-manifests`, `clean-tree`, `self-release`,
-  `size-check`, `frontmatter-check`, `mode-check`, `version-guard`, and
-  `limitations`, which argues the hub's one-line limitations), each holding the
-  argument behind the hub's conclusions: alternatives weighed, what it costs. A
-  decision that changes is rewritten in both places.
+  `failed-release`, `release-manifests`, `clean-tree`, `size-check`,
+  `frontmatter-check`, `mode-check`, `version-guard`, and `limitations`, which
+  argues the hub's one-line limitations), each holding the argument behind the
+  hub's conclusions: alternatives weighed, what it costs. A decision that
+  changes is rewritten in both places.
 - `plans/` — specs and implementation plans. Prospective content only; `docs/`
   holds what is true now.
 - `inbox/` — briefs, notes and findings that arrive from a session in *another*
@@ -114,33 +108,12 @@ unmerged path is skipped and fails the recipe.
 just release [patch|minor|major]
 ```
 
-Reads `plugin-dev/VERSION`, bumps, commits `release: X.Y.Z` (the gitmoji
-commit-msg hook lands it as `🔖 X.Y.Z`; nothing probes the subject), tags, cuts
-the `dist-vX.Y.Z` split tag consumers vendor, pushes main + both tags, and
-creates a GitHub release. It runs from `main` or `dev` and never changes branch:
-after a fetch it requires local and origin `main` to be ancestors of `HEAD`,
-fast-forwards local `main` to the release commit without a checkout, and pushes
-that commit to `main`, never `dev`. When origin's `main` moved, the resume's
-preflight refuses with a merge hint; on the resume after that merge, local
-`main` fast-forwards to the merged `HEAD`, which is what is pushed, later `dev`
-commits included. See docs/references/self-release.md. Refuses to run on a dirty
-tree (`TASK.md` and `TODO.md` are exempt and ride the release commit, as
-`memory` is exempt) or when `plugin-dev/VERSION` disagrees with the latest tag
-(same invariant as the consumer release recipe protects on `plugin.json`), and
-refuses to bump while the *current* `plugin-dev/VERSION` is tagged but not fully
-published — tags on origin, GitHub release — because that state passes every
-other guard and a re-run would publish the next version while stranding the one
-whose push failed.
-
-```sh
-just resume-release
-```
-
-Finishes a release that landed partially, from `plugin-dev/VERSION`'s current
-value. Every remaining step is probed before it is taken, so running it on a
-complete release says so and does nothing. It depends on no gate, for the reason
-`release.just` gives consumers: a prerelease that already passed must not have
-to run again to finish the release it gated.
+The imported `release.just` recipe, run on `plugin-dev/` through
+`PLUGIN_DEV_PLUGIN_ROOT`: it bumps `plugin-dev/.claude-plugin/plugin.json`,
+commits, tags, publishes the `dist` branch and `dist-vX.Y.Z` from the root
+`dist.include`, bumps the `plugin-rig` entry in `$MARKETPLACE_DIR` (set in
+`.envrc`) and creates the GitHub release. `just resume-release` finishes one
+that landed partially. See [plugin-dev/release.just](plugin-dev/release.just).
 
 Tags only; never expect consumers to track `main`. See
 docs/references/distribution.md "Versioning" and "Consumers vendor a split dist
@@ -186,12 +159,9 @@ ref" for the reasoning.
   matcher survives — instead of appending a second version-guard beside it. Only
   the version-guard call passes it.
 - **Root-level scripts are not hardened to match `plugin-dev/`.**
-  `scripts/self-release.sh` and the `justfile` recipes serve one maintainer, who
-  can read the script; a guard the shipped scripts carry for consumers (such as
-  `branch_preflight`'s held-`main` probe) is no reason to port it here. A late
-  failure that `just resume-release` recovers stays as is; propose a change only
-  when the self-release path publishes something wrong or strands state with no
-  recovery.
+  `scripts/run-suites.sh` and the `justfile` recipes serve one maintainer, who
+  can read the script; a guard the shipped scripts carry for consumers is no
+  reason to port it here.
 - **Heredocs in `install.sh` that emit example justfile content are unquoted**
   (so `$import_line` expands). That means backticks inside the heredoc body get
   parsed as command substitution by bash. Avoid decorative backticks in those
@@ -225,12 +195,17 @@ ref" for the reasoning.
 
 - Don't add a `.claude-plugin/plugin.json` at the repo root. The repo is not a
   plugin; the shipped tree is: `plugin-dev/.claude-plugin/plugin.json` makes
-  `plugin-dev/` the `plugin-rig` plugin. Its `version` follows
-  `plugin-dev/VERSION`, which stays the source of truth until it retires.
-- Don't run `release.just`'s recipes from this repo. They expect a
-  consumer-shaped layout (`.claude-plugin/plugin.json`, a `precommit` recipe)
-  and will fail or produce nonsense here. Use the local `release` recipe in this
-  repo's `justfile` instead.
+  `plugin-dev/` the `plugin-rig` plugin, and its `version` is the toolkit's.
+- Don't run `release.just`'s `update-plugin-dev`, `dogfood` or `check-version`
+  from this repo. Imported with the rest, they cannot be shadowed; run here in a
+  throwaway clone, each refuses and changes nothing. `update-plugin-dev` probes
+  a write into `plugin-dev/` and fetches the dist tag, then `git subtree pull`
+  refuses: "can't squash-merge: 'plugin-dev' was never added". `dogfood` refuses
+  while `dist/plugin/` is not git-ignored; with it ignored it would sync
+  `plugin-dev/`'s listed paths into `dist/plugin/`. `check-version` defaults its
+  manifest to the vendored layout, the repo root's `.claude-plugin/plugin.json`,
+  which this repo has none of, and fails in `jq`; `release` passes it the right
+  one.
 - Don't add hybrid Python+plugin support to `release.just`. Repos like `edify`
   are deliberately out of scope; their release shape is different enough that
   wrapping them would obscure the main path. See docs/design.md "Limitations".

@@ -1,0 +1,35 @@
+# The plugin-rig dist tree: paths relative to plugin-dev/, which the root
+# justfile names as PLUGIN_DEV_PLUGIN_ROOT. The one list of shipped files;
+# tests/dist-tree-test.sh fails on a file under plugin-dev/ not covered here.
+.claude-plugin
+bin
+hooks
+manual
+migrations
+LICENSE
+README.md
+check-frontmatter.sh
+check-modes.sh
+check-refs-parse.sh
+check-refs.sh
+check-size.sh
+check-version.sh
+dist-build.sh
+dist-validate.sh
+dist.sh
+dogfood.sh
+exempt-list.sh
+gates.just
+install.sh
+release-dist.sh
+release-manifests.sh
+release-marketplace.sh
+release-preflight.sh
+release-publish.sh
+release-resume.sh
+release-tags.sh
+release.just
+release.sh
+run-bats.sh
+update.sh
+version-guard.sh

@@ -108,7 +108,8 @@ assert_clean_vendor() {
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
     mkdir -p "$toolkit/plugin-dev"
-    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
+    mkdir -p "$toolkit/plugin-dev/.claude-plugin"
+    printf '{"name": "plugin-rig", "version": "%s"}\n' "$version" > "$toolkit/plugin-dev/.claude-plugin/plugin.json"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"

@@ -59,8 +59,9 @@ operating under `plugin-dev/` picked up this repo's hooks and instructions.
 The consumer-facing files therefore live under `plugin-dev/`, and `just release`
 cuts a second tag per release: `git subtree split --prefix=plugin-dev` yields a
 commit whose root **is** `plugin-dev/`, tagged `dist-vX.Y.Z`. Consumers vendor
-that. `tests/dist-tree-test.sh` pins the shipped set exactly, so adding a file
-to `plugin-dev/` is a deliberate act rather than a silent inheritance.
+that. `tests/dist-tree-test.sh` fails on a file under `plugin-dev/` the root
+`dist.include` does not list, so adding a file to `plugin-dev/` is a deliberate
+act rather than a silent inheritance.
 
 Both `install.sh` and `update-plugin-dev` accept **only** a `dist-v*` ref. Every
 other ref — source tag, branch, sha — resolves to the root tree and so

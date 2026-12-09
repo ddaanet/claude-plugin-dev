@@ -7,11 +7,14 @@
 # (which change a consumer agent's behaviour), plus this repo's own justfile,
 # docs, plans and tests.
 #
-# The fix is that consumers pull a `dist-vX.Y.Z` ref produced by
-# `git subtree split --prefix=plugin-dev`, whose root IS plugin-dev/. This test
-# pins plugin-dev/'s contents exactly -- the tree the next dist tag is cut from.
-# An added file there is shipped to every consumer, so it must be a
-# deliberate edit to the list below, not a silent inheritance.
+# The fix is that consumers pull a dist tree whose root IS plugin-dev/: the
+# root justfile exports PLUGIN_DEV_PLUGIN_ROOT=plugin-dev, and dist.sh builds
+# the tree from the paths the root `dist.include` lists, relative to
+# plugin-dev/. That file is the one list of shipped paths. This test checks the
+# working tree against it: every file on disk under plugin-dev/ falls under a
+# listed path, so a file added there is shipped only by a deliberate edit to
+# dist.include, and one not listed fails here instead of silently staying out
+# of the dist tree.
 #
 # Usage: bash tests/dist-tree-test.sh   (run from repo root)
 set -euo pipefail
@@ -26,77 +29,46 @@ fail() {
     failures=$((failures + 1))
 }
 
-# Everything a consumer is meant to receive, and nothing else. Sorted, since
-# it is compared against a sorted listing.
-expected="$(sort <<'EOF'
-LICENSE
-README.md
-VERSION
-.claude-plugin/plugin.json
-hooks/hooks.json
-bin/claude
-check-refs.sh
-check-refs-parse.sh
-check-size.sh
-check-modes.sh
-check-frontmatter.sh
-exempt-list.sh
-check-version.sh
-dist.sh
-dist-validate.sh
-manual/dist-branch.md
-manual/dogfood.md
-manual/gates.md
-manual/check-refs.md
-manual/size-check.md
-manual/frontmatter-check.md
-manual/release-manifests.md
-dist-build.sh
-dogfood.sh
-gates.just
-install.sh
-release.just
-run-bats.sh
-update.sh
-release.sh
-release-dist.sh
-release-manifests.sh
-release-marketplace.sh
-release-preflight.sh
-release-publish.sh
-release-resume.sh
-release-tags.sh
-version-guard.sh
-EOF
-)"
+# The listed paths, as dist.sh reads them, which also refuses a listed path
+# that matches nothing under plugin-dev/.
+echo "=== dist.include lists every file under plugin-dev/ ==="
+listed=()
+scratch="$(mktemp "${TMPDIR:-/tmp}/dist-tree.XXXXXX")"
+trap 'rm -f "$scratch"' EXIT
+if PLUGIN_DEV_PLUGIN_ROOT=plugin-dev bash plugin-dev/dist.sh paths . > "$scratch"; then
+    while IFS= read -r -d '' p; do
+        listed+=("$p")
+    done < "$scratch"
+else
+    fail "dist.sh paths refused the root dist.include (or there is none)"
+fi
 
-# Asserted against the files on disk, not against `git subtree split` output.
-# split reads committed history, so a split-based assertion answers for the
-# previous commit -- it would pass on a run where the file being added right now
-# is the one that leaks. Every non-ignored file, tracked or not, is what the next
+# Asserted against the files on disk, not against a built tree. A tree is built
+# from committed history, so a tree-based assertion answers for the previous
+# commit -- it would pass on a run where the file being added right now is the
+# one left out. Every non-ignored file, tracked or not, is what the next
 # `git add` can stage and what the precommit sentinel hashes: read from the
 # index instead, a file added after a cached pass would never be checked.
-echo "=== plugin-dev/ holds exactly the consumer-facing set ==="
-actual="$(git ls-files --cached --others --exclude-standard plugin-dev/ | sed 's|^plugin-dev/||' | sort)"
-
-# Migration notes are shipped guidance, one optional note per release. Any
-# file of exactly that shape is allowed without editing the list above;
-# anything else under migrations/ is still a failure.
-migration_notes="$(printf '%s\n' "$actual" | grep '^migrations/' || true)"
-if [ -n "$migration_notes" ]; then
-    bad="$(printf '%s\n' "$migration_notes" | grep -v '^migrations/v[0-9][0-9.]*\.md$' || true)"
-    if [ -n "$bad" ]; then
-        fail "unexpected files under plugin-dev/migrations/:"
-        printf '%s\n' "$bad" | sed 's/^/    /' >&2
-    fi
-    actual="$(printf '%s\n' "$actual" | grep -v '^migrations/' || true)"
-fi
-
-if [ "$actual" != "$expected" ]; then
-    fail "plugin-dev/ does not match the shipped set"
-    diff <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") \
-        | sed 's/^/    /' >&2 || true
-fi
+files=0
+while IFS= read -r -d '' p; do
+    rel="${p#plugin-dev/}"
+    files=$((files + 1))
+    covered=0
+    for l in ${listed[@]+"${listed[@]}"}; do
+        case "$rel" in
+            "$l" | "$l"/*) covered=1; break ;;
+        esac
+    done
+    [ "$covered" -eq 1 ] || fail "plugin-dev/$rel is not under any path dist.include lists"
+    # Migration notes are shipped guidance, one optional note per release.
+    # Listing migrations ships the directory, so its filename rule is checked
+    # here: anything else under migrations/ is a failure.
+    case "$rel" in
+        migrations/*)
+            [[ "$rel" =~ ^migrations/v[0-9][0-9.]*\.md$ ]] \
+                || fail "unexpected file under plugin-dev/migrations/: $rel" ;;
+    esac
+done < <(git ls-files -z --cached --others --exclude-standard plugin-dev/)
 
 # A shim without its execute bit is skipped by PATH lookup without a word.
 echo "=== plugin-dev/bin/claude is executable on disk ==="
@@ -136,4 +108,4 @@ if [ "$failures" -ne 0 ]; then
     exit 1
 fi
 echo
-echo "dist tree ok ($(printf '%s\n' "$expected" | wc -l | tr -d ' ') files, $shebang_count #! files all executable, no gitlink)"
+echo "dist tree ok ($files files under ${#listed[@]} listed paths, $shebang_count #! files all executable, no gitlink)"

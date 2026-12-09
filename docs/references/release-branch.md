@@ -14,17 +14,16 @@ etc., with no behaviour change in the common case.
 
 What the name is used for differs by flow. The consumer flow in `plugin-dev/`
 runs from that branch or from the literal `dev`, refuses every other branch and
-a detached `HEAD`, and never changes branch. This repo's own flow,
-`scripts/self-release.sh`, accepts the same two; the reasoning is in
-[self-release.md](self-release.md). Both publish the tag's commit to the default
-branch from either, and never push `dev`: later `dev` commits are not part of
-the release, so the push names the release commit, not the branch. A resume from
-`main` pushes only the release commit too, so commits made on `main` after it
-stay local, unless origin's `main` moved past the release and was merged, when
-the merged `HEAD` is pushed ([failed-release.md](failed-release.md)). The
-consumer flow's push note therefore names the revision it uploaded (short sha,
-subject, age) rather than only the branch, and prints nothing of the kind when
-the branch was already there.
+a detached `HEAD`, and never changes branch; this repo releases through it too.
+It publishes the tag's commit to the default branch from either, and never
+pushes `dev`: later `dev` commits are not part of the release, so the push names
+the release commit, not the branch. A resume from `main` pushes only the release
+commit too, so commits made on `main` after it stay local, unless origin's
+`main` moved past the release and was merged, when the merged `HEAD` is pushed
+([failed-release.md](failed-release.md)). The consumer flow's push note
+therefore names the revision it uploaded (short sha, subject, age) rather than
+only the branch, and prints nothing of the kind when the branch was already
+there.
 
 Local `main` is moved to the release commit by a fast-forward fetch into the
 ref, never a checkout, and never a rewind; a refusal dies with nothing pushed
@@ -54,15 +53,14 @@ moves. Commits made on `main` after a failed push do not need a refusal:
 `move_main` has already brought `main` to the release commit by then, and the
 remaining ways to get there are rare.
 
-A consumer's `main` may have other writers, which is why the checks differ from
-the self-release's. A resume runs no ancestry check on `main` or `origin/main`:
-those guards refuse before a commit and tag are cut, and a release already on
-origin's `main` has nothing left they protect. A resume refuses only a tag whose
-commit `HEAD` does not contain, because it publishes that commit. Origin's
-`main` moving past a release before the push is a refusal whose hint merges
-origin's `main` into the branch checked out and resumes: the tag fixed the
-release's content, so the merge lands on top of it and the resume pushes the
-merged `HEAD`, with `main` fast-forwarded to it from `dev`
+A consumer's `main` may have other writers. A resume runs no ancestry check on
+`main` or `origin/main`: those guards refuse before a commit and tag are cut,
+and a release already on origin's `main` has nothing left they protect. A resume
+refuses only a tag whose commit `HEAD` does not contain, because it publishes
+that commit. Origin's `main` moving past a release before the push is a refusal
+whose hint merges origin's `main` into the branch checked out and resumes: the
+tag fixed the release's content, so the merge lands on top of it and the resume
+pushes the merged `HEAD`, with `main` fast-forwarded to it from `dev`
 ([failed-release.md](failed-release.md)).
 
 `symbolic-ref` rather than `rev-parse --abbrev-ref` because the latter exits

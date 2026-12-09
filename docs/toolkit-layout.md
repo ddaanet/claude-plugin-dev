@@ -186,7 +186,3 @@ when a bullet and the tree disagree.
 - `plugin-dev/migrations/vX.Y.Z.md` — optional per-release note for a step a
   consumer must take by hand. Printed by `update.sh` for the crossed range;
   `tests/dist-tree-test.sh` allows this path and no other under `migrations/`.
-- `plugin-dev/VERSION` — last-released toolkit version, plain text. Bumped by
-  the self-release recipe; mirrors the latest git tag. Exists so consumers
-  (which vendor via subtree, where tags don't propagate) can identify the
-  version they're on with `cat plugin-dev/VERSION`.

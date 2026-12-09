@@ -255,24 +255,11 @@ present tense.
 - It checks only the directory it lives in.
 - `check-modes.sh` is a shipped script run uncached, wired by hand.
 
-### This repo's own release — [references/self-release.md](references/self-release.md)
+### This repo's own release
 
-- The toolkit releases itself with a separate script.
-- **It runs from `main` or `dev` and publishes the tag's commit to `main`**:
-  both mains are checked as ancestors of `HEAD` after a fetch, before anything
-  is written, and local `main` is fast-forwarded without a checkout.
-- A resume publishes only a tag whose commit is on `HEAD`'s history.
-- **A local dist tag must match its tag's `plugin-dev/` tree**, else the run
-  refuses before pushing and prints `git tag -d`; a published one in that state
-  is unreachable, so it gets no hint.
-- **It borrows the shape, not the code**: the same idempotent tail.
-- A bump is refused while the current `plugin-dev/VERSION` is tagged but not
-  fully published.
-- No guard ties the bump to a migration note waiting above `plugin-dev/VERSION`;
-  one is added if a release ever lands below its note.
-- `resume-release` re-cuts `dist-vX.Y.Z` from the `vX.Y.Z` tag, never `HEAD`.
-- The clean-tree exclusions are literal pathspecs here; the release commit takes
-  `TASK.md` and `TODO.md`, as the consumer's does.
+- The toolkit releases `plugin-dev/` with the shipped `release.just`, the root
+  justfile exporting `PLUGIN_DEV_PLUGIN_ROOT=plugin-dev`; the root
+  `dist.include` is the one list of shipped files.
 
 ### The version-guard hook — [references/version-guard.md](references/version-guard.md)
 

@@ -204,10 +204,6 @@ Safety is unchanged: the pre-flight guards (dirty tree, wrong branch,
 manifest/tag desync, marketplace pre-flight) still abort before any destructive
 op. Only the interactive keystroke was removed.
 
-The same applies to this repo's own self-release recipe (the `release` in the
-local `justfile`): it too dropped its `read -rp` prompt and `--yes` for the
-identical reason.
-
 ## Recipe naming: `precommit`, not `validate`
 
 The consumer-defined commit gate is called `precommit`. `validate` was

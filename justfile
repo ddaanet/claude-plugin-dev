@@ -4,6 +4,12 @@
 # vendored copy, so `precommit` dogfoods the file it ships.
 import 'plugin-dev/gates.just'
 
+# The release pipeline consumers import: `release` and `resume-release` act on
+# plugin-dev/ through PLUGIN_DEV_PLUGIN_ROOT below. just cannot shadow an
+# imported recipe; CLAUDE.md's non-goals say what the three that do not work in
+# the source tree (update-plugin-dev, dogfood, check-version) do here.
+import 'plugin-dev/release.just'
+
 # The tools `precommit`'s verdict depends on that no input file pins: a new
 # shellcheck can find new problems, and every suite runs under bash, git, jq and
 # just. rumdl is pinned in pyproject.toml, an input, but the binary that runs is
@@ -13,6 +19,11 @@ export PLUGIN_DEV_GATE_TOOLS := "bash --version\ngit --version\njust --version\n
 
 # This repo's plugin-dev/ is the toolkit's source, so check-size and check-refs scan it.
 export PLUGIN_DEV_SOURCE := "1"
+
+# The plugin this repo releases is plugin-dev/, not the repo root: release.sh,
+# check-version.sh, dist.sh and dogfood.sh read plugin-dev/.claude-plugin/plugin.json
+# and build the dist tree from plugin-dev/ by the root dist.include.
+export PLUGIN_DEV_PLUGIN_ROOT := "plugin-dev"
 
 _default:
     @just --list
@@ -56,20 +67,6 @@ precommit:
 
 # Checks that run before a release. Add slow or paid checks here.
 prerelease: precommit
-
-# quote() and not a double-quoted interpolation: just substitutes the argument
-# as raw text before bash parses the line, so shell quotes around it do not stop
-# a caller's $(...) from running.
-# Cut a toolkit release: bump VERSION, commit, tag, push, GitHub release.
-release bump='patch': prerelease
-    bash scripts/self-release.sh {{ quote(bump) }}
-
-# Deliberately depends on no gate: a release that half-landed must be
-# completable without re-running a prerelease that already passed. Same
-# contract release.just gives consumers, and _import-check pins it there.
-# Finish a toolkit release that landed partially. Idempotent; runs no gate.
-resume-release:
-    bash scripts/self-release.sh --resume
 
 # List sibling repos whose vendored plugin-dev is older than this one.
 outdated-consumers:

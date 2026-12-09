@@ -182,10 +182,8 @@ recurring source of quoting bugs that no linter sees. `release.just` keeps the
 two recipes as one-line wrappers, which is also the whole interface consumers
 depend on.
 
-This repo's own release borrows the same tail without sharing the code — it is
-not consumer-shaped, and folding the two together would make the toolkit consume
-its own consumer-shaped code. That argument, and the one guard the self-release
-carries that no consumer needs, are in [self-release.md](self-release.md).
+This repo releases itself through the same recipes, run on `plugin-dev/` by
+`PLUGIN_DEV_PLUGIN_ROOT`.
 
 ## The refusal is where the operational knowledge lives
 

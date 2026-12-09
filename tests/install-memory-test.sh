@@ -87,7 +87,8 @@ run_in() {
 make_toolkit_release() {
     local toolkit="$1" tag="$2" version="$3" dist_sha
     mkdir -p "$toolkit/plugin-dev"
-    printf '%s\n' "$version" > "$toolkit/plugin-dev/VERSION"
+    mkdir -p "$toolkit/plugin-dev/.claude-plugin"
+    printf '{"name": "plugin-rig", "version": "%s"}\n' "$version" > "$toolkit/plugin-dev/.claude-plugin/plugin.json"
     git -C "$toolkit" add -A
     git -C "$toolkit" commit -qm "toolkit: $version"
     git -C "$toolkit" tag "$tag"
@@ -173,7 +174,7 @@ echo "=== an unstaged moved pointer installs and stays pending ==="
 new_consumer
 install
 assert_eq "$rc" "0" "unstaged pointer: install exit code ($out)"
-assert_eq "$(cat "$consumer/plugin-dev/VERSION" 2>/dev/null)" "1.0.0" "unstaged pointer: vendored"
+assert_eq "$(jq -r .version "$consumer/plugin-dev/.claude-plugin/plugin.json" 2>/dev/null)" "1.0.0" "unstaged pointer: vendored"
 assert_eq "$(git -C "$consumer" rev-parse "HEAD:$mem")" "$recorded" "unstaged pointer: HEAD keeps the recorded gitlink"
 assert_eq "$(git -C "$consumer" diff --name-only)" "$mem" "unstaged pointer: still pending in the worktree"
 assert_eq "$(git -C "$consumer" diff --cached --name-only)" "" "unstaged pointer: nothing staged"
@@ -183,7 +184,7 @@ new_consumer
 git -C "$consumer" add "$mem"
 install
 assert_eq "$rc" "0" "staged pointer: install exit code ($out)"
-assert_eq "$(cat "$consumer/plugin-dev/VERSION" 2>/dev/null)" "1.0.0" "staged pointer: vendored"
+assert_eq "$(jq -r .version "$consumer/plugin-dev/.claude-plugin/plugin.json" 2>/dev/null)" "1.0.0" "staged pointer: vendored"
 assert_eq "$(git -C "$consumer" rev-parse "HEAD:$mem")" "$recorded" "staged pointer: HEAD keeps the recorded gitlink"
 assert_eq "$(git -C "$consumer" rev-parse ":$mem")" "$moved" "staged pointer: the index holds the moved sha"
 assert_eq "$(git -C "$consumer" diff --cached --name-only)" "$mem" "staged pointer: nothing else staged"
