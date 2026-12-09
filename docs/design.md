@@ -100,8 +100,9 @@ present tense.
   enabled per consumer at project scope: a hook command changes with a release,
   not by rewriting each consumer's settings. `install.sh` vendors and imports in
   one invocation and leaves `.claude/settings.json` alone.
-- No `denyWrite` entry: the hooks run from the plugin cache, outside the
-  project, and the vendored tree is as writable as the justfile naming it.
+- No `denyWrite` entry: the hooks run from the plugin cache, outside the project
+  (a sandboxed write there is not expected, not probed), and the vendored tree
+  is as writable as the justfile naming it.
 - The first install is `curl … | bash` at a dist tag.
 - `install.sh` takes its target from `$PWD`, not an argument.
 - The update flow lives in `update.sh`, not in the recipe body.

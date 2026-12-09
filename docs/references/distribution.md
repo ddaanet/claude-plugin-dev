@@ -176,9 +176,10 @@ modes read only the payload and the project tree, never a vendored script, so
 the two versions need not agree.
 
 No `denyWrite` entry is added. The hooks run from Claude Code's plugin cache,
-outside the project tree a sandboxed Bash call may write, so a sandboxed write
-cannot plant code a hook then runs unsandboxed. The vendored `plugin-dev/` holds
-what the `just` recipes run, and is exactly as writable as the consumer's
+which a sandboxed Bash call is not expected to write (the sandbox's default
+write scope is the project; not probed for the cache), so a sandboxed write
+should not plant code a hook then runs unsandboxed. The vendored `plugin-dev/`
+holds what the `just` recipes run, and is exactly as writable as the consumer's
 `justfile` that names them; an entry over it would protect nothing the justfile
 leaves open, and would make every sandboxed `git checkout`, `git merge`,
 `git rebase` or `git stash pop` that crosses a toolkit change fail partway.
