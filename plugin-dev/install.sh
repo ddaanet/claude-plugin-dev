@@ -176,7 +176,9 @@ else
     if [ -n "$setup" ]; then
         echo "Next steps:"
         echo "  1. Define your precommit and prerelease recipes in justfile."
-        echo "  2. Enable the toolkit's hooks in this project:"
+        echo "  2. Enable the toolkit's hooks in this project. The marketplace"
+        echo "     is registered once per machine:"
+        echo "     claude plugin marketplace add ddaanet/plugins"
         echo "     claude plugin install plugin-rig@ddaanet --scope project"
         echo "  3. Commit the changes:"
         echo "     git add $TOOLKIT_PREFIX justfile .claude/settings.json"

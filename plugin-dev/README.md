@@ -166,9 +166,11 @@ recipe that doesn't exist, so omitting it fails every recipe immediately with
 Enable the toolkit's hooks, which ship as the `plugin-rig` plugin, and commit;
 the install writes the `.claude/settings.json` the commit adds, recording the
 plugin at project scope. The plugin install works from the 0.21.0 release on,
-which publishes its marketplace entry.
+which publishes its marketplace entry. Registering the `ddaanet` marketplace is
+needed once per machine.
 
 ```sh
+claude plugin marketplace add ddaanet/plugins
 claude plugin install plugin-rig@ddaanet --scope project
 git add plugin-dev justfile .claude/settings.json
 git commit -m "add claude-plugin-dev toolkit"
