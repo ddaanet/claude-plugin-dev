@@ -91,12 +91,22 @@ case "$ref" in
       ;;
 esac
 
+# The vendored copy's version: the manifest's, and from VERSION for a copy
+# vendored before 0.21.0, which carries no manifest. Empty when neither has one.
+vendored_version() {
+    local v=""
+    if [ -f "$TOOLKIT_PREFIX/.claude-plugin/plugin.json" ]; then
+        v="$(jq -r '.version // empty' "$TOOLKIT_PREFIX/.claude-plugin/plugin.json")"
+    fi
+    if [ -z "$v" ] && [ -f "$TOOLKIT_PREFIX/VERSION" ]; then
+        v="$(tr -d '[:space:]' < "$TOOLKIT_PREFIX/VERSION")"
+    fi
+    printf '%s' "$v"
+}
+
 # Captured before the pull: the migration-note range below needs the version
 # this consumer is coming FROM, which the pull overwrites.
-old_version=""
-if [ -f "$TOOLKIT_PREFIX/VERSION" ]; then
-    old_version="$(tr -d '[:space:]' < "$TOOLKIT_PREFIX/VERSION")"
-fi
+old_version="$(vendored_version)"
 
 # A merge stopped on a conflict is finished by the user's commit, which would
 # record a pointer staged now, so then the restore is left as a command.
@@ -128,18 +138,16 @@ fi
 # from `git subtree`'s own clean check, which refuses any tracked change.
 git -c submodule.gitlore-memory.ignore=all subtree pull --prefix="$TOOLKIT_PREFIX" "$TOOLKIT_URL" "$ref" --squash
 
-# Verify VERSION matches the requested tag (catches half-applied subtree
+# Verify the version matches the requested tag (catches half-applied subtree
 # pulls). Unconditional: the guard above means only a dist-v* ref reaches
 # here, so the version is always extractable. Still best-effort on the
 # file, which a ref older than v0.2.0 lacks.
 expected="${ref#dist-v}"
-new_version=""
-if [ -f "$TOOLKIT_PREFIX/VERSION" ]; then
-    new_version="$(tr -d '[:space:]' < "$TOOLKIT_PREFIX/VERSION")"
-    [ "$new_version" = "$expected" ] \
-        || echo "warning: $TOOLKIT_PREFIX/VERSION ($new_version) does not match requested ref ($ref)" >&2
+new_version="$(vendored_version)"
+if [ -n "$new_version" ] && [ "$new_version" != "$expected" ]; then
+    echo "warning: $TOOLKIT_PREFIX version ($new_version) does not match requested ref ($ref)" >&2
 fi
-# No (or an empty) VERSION in the pulled tree, but the ref is a dist-v* one
+# No (or an empty) version in the pulled tree, but the ref is a dist-v* one
 # (guarded above), so the version it names is the one pulled. The old version
 # has no such source: it is only what the consumer's own copy said.
 [ -n "$new_version" ] || new_version="$expected"

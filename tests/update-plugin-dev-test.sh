@@ -309,6 +309,41 @@ if [ -f "$consumer/plugin-dev/VERSION" ]; then fail "anchor: the pulled tree sti
 assert_contains "$out" "NOTE-1.0.1" "no-incoming-VERSION update prints the crossed note"
 assert_not_contains "$out" "version unknown" "no-incoming-VERSION update does not give up on the range"
 
+# From 0.21.0 the version lives in the manifest and VERSION is gone: both the
+# copy being replaced and the incoming one are read from
+# .claude-plugin/plugin.json, so the crossed notes print with no VERSION on
+# either side. (The fallback, a pre-0.21.0 copy holding only VERSION, is every
+# scenario above.)
+echo "=== update-plugin-dev: versions read from the manifest when there is no VERSION ==="
+new_sandbox
+
+manifest_release() {
+    # $1=version. A toolkit commit whose plugin-dev/ holds a manifest and no VERSION.
+    mkdir -p "$toolkit/plugin-dev/.claude-plugin"
+    rm -f "$toolkit/plugin-dev/VERSION"
+    printf '{"name": "rig", "version": "%s"}\n' "$1" > "$toolkit/plugin-dev/.claude-plugin/plugin.json"
+    git -C "$toolkit" add -A
+    git -C "$toolkit" commit -qm "toolkit: manifest $1"
+    git -C "$toolkit" tag "v$1"
+    git -C "$toolkit" tag "dist-v$1" "$(git -C "$toolkit" subtree split -q --prefix=plugin-dev | tail -1)"
+}
+manifest_release 1.0.5
+run_in "$consumer" allow_file git subtree add --prefix=plugin-dev "$toolkit" dist-v1.0.5 --squash
+assert_eq "$rc" "0" "vendor for the manifest-version scenario"
+if [ -f "$consumer/plugin-dev/VERSION" ]; then fail "anchor: the manifest-only copy carries a VERSION"; fi
+
+mkdir -p "$toolkit/plugin-dev/migrations"
+printf 'NOTE-1.0.6\n' > "$toolkit/plugin-dev/migrations/v1.0.6.md"
+manifest_release 1.0.6
+printf "import '%s/plugin-dev/release.just'\n\nprecommit:\n    @echo stub-precommit\n\nprerelease: precommit\n" \
+    "$repo_root" > "$consumer/justfile"
+
+run_in "$consumer" allow_file just --set toolkit_url "$toolkit" update-plugin-dev dist-v1.0.6
+assert_eq "$rc" "0" "manifest-version update exit code"
+assert_contains "$out" "NOTE-1.0.6" "manifest-version update prints the crossed note"
+assert_not_contains "$out" "version unknown" "manifest-version update knows the old version"
+assert_not_contains "$out" "does not match requested ref" "manifest-version update agrees with the ref"
+
 # A prefix the sandbox (or a read-only mount) refuses writes into must stop the
 # update before anything is fetched or merged: otherwise the fetch and the squash
 # commit land and the merge dies partway on `Read-only file system`, leaving the

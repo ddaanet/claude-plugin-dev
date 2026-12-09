@@ -71,16 +71,23 @@ release bump='patch': prerelease
 resume-release:
     bash scripts/self-release.sh --resume
 
-# List sibling repos whose vendored plugin-dev is older than plugin-dev/VERSION.
+# List sibling repos whose vendored plugin-dev is older than this one.
 outdated-consumers:
     #!/usr/bin/env bash
     set -euo pipefail
-    current=$(cat plugin-dev/VERSION)
+    # The manifest's version, from VERSION for a copy vendored before 0.21.0.
+    version_of() {
+        local v=""
+        [ -f "$1/.claude-plugin/plugin.json" ] && v=$(jq -r '.version // empty' "$1/.claude-plugin/plugin.json")
+        if [ -z "$v" ] && [ -f "$1/VERSION" ]; then v=$(cat "$1/VERSION"); fi
+        printf '%s' "$v"
+    }
+    current=$(version_of plugin-dev)
     found=0
-    for version_file in ../*/plugin-dev/VERSION; do
-        [ -f "$version_file" ] || continue
-        repo=${version_file%/plugin-dev/VERSION}
-        vendored=$(cat "$version_file")
+    for plugin_dir in ../*/plugin-dev; do
+        vendored=$(version_of "$plugin_dir")
+        [ -n "$vendored" ] || continue
+        repo=${plugin_dir%/plugin-dev}
         [ "$vendored" = "$current" ] && continue
         newest=$(printf '%s\n%s\n' "$vendored" "$current" | sort -V | tail -n 1)
         [ "$newest" = "$current" ] || continue
