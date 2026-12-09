@@ -286,8 +286,9 @@ present tense.
   names.
 - The copy syncs only on `just dogfood`.
 - A launch with no copy exports the copy's path anyway.
-- `dogfood.sh` carries `sync`, `pre-tool` and `session-start`, each rooted at
-  the script's own location, never `CLAUDE_PROJECT_DIR` or a payload `cwd`.
+- `dogfood.sh` carries `sync`, rooted at the script's own location, and
+  `pre-tool` and `session-start`, rooted at `CLAUDE_PROJECT_DIR` and silent
+  where it holds no plugin manifest; never a payload `cwd`.
 - The copy guard denies an edit into `dist/plugin/`, compared on physical paths,
   and does not rewrite it.
 - `session-start` reports a session that does not load the copy, a missing copy

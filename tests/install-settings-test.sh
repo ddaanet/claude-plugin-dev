@@ -235,6 +235,7 @@ assert_eq "$(jq -r --arg q "$quoted" '[.hooks[]?[]? | .hooks[]? | .command // ""
 spaced="$sandbox/my consumer"
 mkdir -p "$spaced/plugin-dev"
 cp "$repo_root/plugin-dev/dogfood.sh" "$spaced/plugin-dev/"
+mkdir -p "$spaced/.claude-plugin"; printf '{}\n' > "$spaced/.claude-plugin/plugin.json"   # the hooks exit silently without a project manifest
 spaced_p="$(cd "$spaced" && pwd -P)"   # dogfood.sh names its root physically
 run_hook() {
     # $1=event $2=payload on stdin; sets $out and $rc as run_in does.

@@ -2,9 +2,10 @@
 # End-to-end test of plugin-dev/dogfood.sh session-start against real git repos in
 # a temp dir: what the SessionStart hook says, and to whom, when the session did
 # not load the synced copy or the copy is not there. Each scenario builds a
-# consumer fixture and runs the script as a consumer would, from its vendored
-# spot at plugin-dev/dogfood.sh. Its sibling dogfood-session-start-test.sh
-# covers when the hook stays silent and the jq-less message.
+# consumer fixture and runs the script as the plugin's hook would, from a copy
+# outside the consumer with CLAUDE_PROJECT_DIR naming it. Its sibling
+# dogfood-session-start-test.sh covers when the hook stays silent and the
+# jq-less message.
 #
 # Usage: bash tests/dogfood-session-warn-test.sh   (run from repo root)
 set -euo pipefail
@@ -61,6 +62,10 @@ make_consumer() {
     cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
     cp "$repo_root/plugin-dev/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
     cp "$repo_root/plugin-dev/dogfood-sync.sh" "$consumer/plugin-dev/dogfood-sync.sh"
+    # The plugin's own copy, outside the consumer, as Claude Code runs a plugin
+    # hook from its cache: its location names $sandbox/cache, not the consumer.
+    mkdir -p "$sandbox/cache/plugin-rig"
+    cp "$repo_root/plugin-dev/dogfood.sh" "$sandbox/cache/plugin-rig/dogfood.sh"
     commit_all
 }
 
@@ -73,15 +78,24 @@ commit_all() {
         commit -q --allow-empty -m fixture
 }
 
-# run_dogfood <args...>: run the vendored script with the cwd at $sandbox and
-# CLAUDE_PROJECT_DIR naming a directory that is not the consumer. Sets $rc,
-# $out (stdout) and $err (stderr).
+# run_dogfood <args...>: run the script and set $rc, $out (stdout) and $err
+# (stderr). sync runs the vendored copy, with the cwd at $sandbox and
+# CLAUDE_PROJECT_DIR naming a directory that is not the consumer. A hook mode
+# runs the plugin's copy outside the consumer, with the cwd at $sandbox/elsewhere
+# and CLAUDE_PROJECT_DIR naming the consumer: neither the script's location nor
+# the cwd names the consumer, so only a root taken from the variable gives the
+# verdicts asserted.
 run_dogfood() {
     mkdir -p "$sandbox/elsewhere"
     local errfile="$sandbox/stderr"
     set +e
-    out="$(cd "$sandbox" && CLAUDE_PROJECT_DIR="$sandbox/elsewhere" \
-        bash "$consumer/plugin-dev/dogfood.sh" "$@" 2>"$errfile")"
+    if [[ "${1:-}" == sync ]]; then
+        out="$(cd "$sandbox" && CLAUDE_PROJECT_DIR="$sandbox/elsewhere" \
+            bash "$consumer/plugin-dev/dogfood.sh" "$@" 2>"$errfile")"
+    else
+        out="$(cd "$sandbox/elsewhere" && CLAUDE_PROJECT_DIR="$consumer" \
+            bash "$sandbox/cache/plugin-rig/dogfood.sh" "$@" 2>"$errfile")"
+    fi
     rc=$?
     set -e
     err="$(cat "$errfile")"

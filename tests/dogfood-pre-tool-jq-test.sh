@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test of plugin-dev/dogfood.sh pre-tool against real git repos in a
 # temp dir: the PreToolUse hook that denies an edit into the synced copy. Each
-# scenario builds a consumer fixture and runs the script as a consumer would,
-# from its vendored spot at plugin-dev/dogfood.sh.
+# scenario builds a consumer fixture and runs the script as the plugin's hook
+# would, from a copy outside the consumer with CLAUDE_PROJECT_DIR naming it.
 #
 # Scope: the hook without a working jq (missing, unreadable payload, failing
 # exits) and a symlink at the leaf. Its sibling dogfood-pre-tool-paths-test.sh
@@ -78,6 +78,10 @@ make_consumer() {
     cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
     cp "$repo_root/plugin-dev/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
     cp "$repo_root/plugin-dev/dogfood-sync.sh" "$consumer/plugin-dev/dogfood-sync.sh"
+    # The plugin's own copy, outside the consumer, as Claude Code runs a plugin
+    # hook from its cache: its location names $sandbox/cache, not the consumer.
+    mkdir -p "$sandbox/cache/plugin-rig"
+    cp "$repo_root/plugin-dev/dogfood.sh" "$sandbox/cache/plugin-rig/dogfood.sh"
     commit_all
 }
 
@@ -90,15 +94,24 @@ commit_all() {
         commit -q --allow-empty -m fixture
 }
 
-# run_dogfood <args...>: run the vendored script with the cwd at $sandbox and
-# CLAUDE_PROJECT_DIR naming a directory that is not the consumer. Sets $rc,
-# $out (stdout) and $err (stderr).
+# run_dogfood <args...>: run the script and set $rc, $out (stdout) and $err
+# (stderr). sync runs the vendored copy, with the cwd at $sandbox and
+# CLAUDE_PROJECT_DIR naming a directory that is not the consumer. A hook mode
+# runs the plugin's copy outside the consumer, with the cwd at $sandbox/elsewhere
+# and CLAUDE_PROJECT_DIR naming the consumer: neither the script's location nor
+# the cwd names the consumer, so only a root taken from the variable gives the
+# verdicts asserted.
 run_dogfood() {
     mkdir -p "$sandbox/elsewhere"
     local errfile="$sandbox/stderr"
     set +e
-    out="$(cd "$sandbox" && CLAUDE_PROJECT_DIR="$sandbox/elsewhere" \
-        bash "$consumer/plugin-dev/dogfood.sh" "$@" 2>"$errfile")"
+    if [[ "${1:-}" == sync ]]; then
+        out="$(cd "$sandbox" && CLAUDE_PROJECT_DIR="$sandbox/elsewhere" \
+            bash "$consumer/plugin-dev/dogfood.sh" "$@" 2>"$errfile")"
+    else
+        out="$(cd "$sandbox/elsewhere" && CLAUDE_PROJECT_DIR="$consumer" \
+            bash "$sandbox/cache/plugin-rig/dogfood.sh" "$@" 2>"$errfile")"
+    fi
     rc=$?
     set -e
     err="$(cat "$errfile")"
@@ -297,6 +310,43 @@ label="pre-tool allows a leaf symlink out of the copy"
 assert_eq "$rc" "0" "$label exit code"
 assert_eq "$out" "" "$label prints nothing on stdout"
 assert_eq "$err" "" "$label prints nothing on stderr"
+
+# Unset, CLAUDE_PROJECT_DIR falls back to the cwd, as version-guard's does. The
+# cwd is the consumer and the script's location is not, so only that fallback
+# denies; the variable is removed outright, since a parent session exports it.
+echo "=== pre-tool roots at the cwd when CLAUDE_PROJECT_DIR is unset ==="
+make_consumer
+run_dogfood sync
+root="$(cd "$consumer" && pwd -P)"
+label="pre-tool roots at the cwd when CLAUDE_PROJECT_DIR is unset"
+payload="$(pre_tool_payload Edit file_path "$root/dist/plugin/skills/demo/SKILL.md")"
+set +e
+out="$(cd "$consumer" && env -u CLAUDE_PROJECT_DIR \
+    bash "$sandbox/cache/plugin-rig/dogfood.sh" pre-tool <<<"$payload" 2>"$sandbox/stderr")"
+rc=$?
+set -e
+err="$(cat "$sandbox/stderr")"
+assert_denied "$label" "$root"
+
+# A project with no plugin manifest is not one the hook acts in: an edit into
+# its copy passes, and a payload jq cannot read fails nothing, since the exit
+# comes before the payload is read. The same edit is denied first, with the
+# manifest in place.
+echo "=== pre-tool is silent in a project with no manifest ==="
+make_consumer
+run_dogfood sync
+root="$(cd "$consumer" && pwd -P)"
+label="pre-tool is silent in a project with no manifest"
+payload="$(pre_tool_payload Edit file_path "$root/dist/plugin/skills/demo/SKILL.md")"
+run_dogfood pre-tool <<<"$payload"
+assert_denied "$label: control with the manifest" "$root"
+rm "$consumer/.claude-plugin/plugin.json"
+for input in "$payload" "not json"; do
+    run_dogfood pre-tool <<<"$input"
+    assert_eq "$rc" "0" "$label exit code (payload: $input)"
+    assert_eq "$out" "" "$label prints nothing on stdout (payload: $input)"
+    assert_eq "$err" "" "$label prints nothing on stderr (payload: $input)"
+done
 
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2

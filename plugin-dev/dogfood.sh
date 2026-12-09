@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR  # follow the sourced sibling (needs -x)
-# Dogfood launcher for a plugin that vendors this toolkit. Vendored at
-# <root>/plugin-dev/dogfood.sh; <root> is always found from the script's own
-# location, never from CLAUDE_PROJECT_DIR or a hook payload's cwd (a resumed
-# session can carry a foreign one).
+# Dogfood launcher for a plugin that vendors this toolkit. sync runs from the
+# vendored copy at <root>/plugin-dev/dogfood.sh and finds <root> from the
+# script's own location (root_dir). The hook modes run from the plugin-rig
+# plugin, whose location names no project, so they find <root> from
+# CLAUDE_PROJECT_DIR, or the cwd when it is unset (project_dir), and exit 0 in
+# silence when <root> holds no .claude-plugin/plugin.json: that is no plugin
+# they act in. Never from a hook payload's cwd, which drifts with the session.
 #
 #   sync           mirror the plugin tree into <root>/dist/plugin/
 #   pre-tool       PreToolUse hook: read the payload on stdin, deny an edit
@@ -74,9 +77,10 @@ usage() {
 # counts as not ignored.
 pre_tool() {
     local root path physical rel copy="dist/plugin" ctx
-    command -v jq >/dev/null || exit 0
-    root="$(root_dir && printf x)"
+    root="$(project_dir && printf x)"
     root="${root%x}"
+    [[ -f "$root/.claude-plugin/plugin.json" ]] || exit 0
+    command -v jq >/dev/null || exit 0
     # NotebookEdit names its target notebook_path, not file_path. Each x shields
     # a trailing newline in the path from its capture's strip.
     path="$(jq -j '.tool_input.file_path // .tool_input.notebook_path // ""' && printf x)" || exit 1
@@ -138,12 +142,13 @@ pre_tool() {
 # channel, since only the human can install jq.
 session_start() {
     local root copy rest entry named=0 no_copy
+    root="$(project_dir && printf x)"
+    root="${root%x}"
+    [[ -f "$root/.claude-plugin/plugin.json" ]] || exit 0
     if ! command -v jq >/dev/null; then
         printf '%s\n' '{"systemMessage":"\u001b[0mdogfood: jq is not on PATH, so the copy guard and this check are off until it is installed"}'
         exit 0
     fi
-    root="$(root_dir && printf x)"
-    root="${root%x}"
     copy="$root/dist/plugin"
     # Split by parameter expansion: the entries may hold spaces.
     rest="${CLAUDE_CODE_PLUGIN_DIRS:-}:"
@@ -240,6 +245,15 @@ root_dir() {
     local here
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" &&
         (cd -P -- "${here%?x}/.." && printf '%s' "$PWD")
+}
+
+# project_dir: the physical spelling of CLAUDE_PROJECT_DIR, or of the cwd when
+# it is unset or empty, as version-guard.sh reads it; printed with no trailing
+# newline and read from $PWD, as root_dir prints its root. Resolved physically,
+# so the copy path matches the spelling the shim exports. A directory that
+# cannot be entered fails the call with cd's error.
+project_dir() {
+    (cd -P -- "${CLAUDE_PROJECT_DIR:-$PWD}" && printf '%s' "$PWD")
 }
 
 main "$@"

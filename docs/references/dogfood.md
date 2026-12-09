@@ -32,14 +32,21 @@ Claude Code 2.1.283 bundle
 and the Q3 probe below observed the copy flagged while a source edit went
 through, on CC 2.1.284.
 
-## One script, three subcommands, rooted at its own location
+## One script, three subcommands, two roots
 
 `plugin-dev/dogfood.sh` carries `sync`, `pre-tool` (the copy guard) and
-`session-start` (the check). Each finds the repo root as the physical parent of
-the script's own directory, never from `CLAUDE_PROJECT_DIR` or a hook payload's
-`cwd`. A resumed session's `SessionStart` fires with the resuming process's cwd,
-which can belong to another repository; the vendored script's location is the
-one spelling of the root that cannot drift.
+`session-start` (the check). `sync` runs from the vendored copy through
+`just dogfood`, and finds the repo root as the physical parent of the script's
+own directory. The two hooks run from the `plugin-rig` plugin, whose location is
+Claude Code's plugin cache and names no project, so they find the root as the
+physical spelling of `CLAUDE_PROJECT_DIR`, or of the cwd when it is unset, as
+version-guard does. Claude Code sets that variable to the project the session
+belongs to; a hook payload's `cwd`, which follows the Bash tool's cwd and a
+resumed session's launch directory, is never read. Where the root holds no
+`.claude-plugin/plugin.json`, both hooks exit 0 with empty stdout before
+anything else, a missing `jq` included: that project is not a plugin they act
+in. The root is resolved physically so the copy path matches the spelling the
+shim exports.
 
 ## The copy guard denies; it does not rewrite
 

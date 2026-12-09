@@ -100,5 +100,8 @@ repo with a submodule, and no copy for a plugin without a `build`),
 plugin root's files at the copy's root, its ignored files left out,
 `dist.include` paths and a root build's output under it, a root with no manifest
 or a root-only listed path refused), `dogfood-pre-tool-{paths,jq}-test.sh` and
-`dogfood-session-{start,warn}-test.sh`) and
-`dogfood-launcher-{exec,path,bin}-test.sh` (the `bin/claude` shim).
+`dogfood-session-{start,warn}-test.sh`, which run the hook modes from a copy
+outside the fixture with the cwd elsewhere and `CLAUDE_PROJECT_DIR` naming it,
+and cover the fallback to the cwd and the silence in a project with no manifest,
+`jq` missing or not) and `dogfood-launcher-{exec,path,bin}-test.sh` (the
+`bin/claude` shim).

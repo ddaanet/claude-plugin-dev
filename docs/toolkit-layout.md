@@ -120,9 +120,10 @@ when a bullet and the tree disagree.
   recipe; `pre-tool` is the `PreToolUse(Write|Edit|NotebookEdit)` hook that
   refuses agent edits into that copy and names the source path; `session-start`
   is the `SessionStart` hook that warns when the session does not load the copy,
-  no directory is there to load, or `jq` is missing. Each finds the repo root
-  from the script's own location, never from `CLAUDE_PROJECT_DIR` or a hook
-  payload's `cwd`.
+  no directory is there to load, or `jq` is missing. `sync` finds the repo root
+  from the script's own location; the two hooks, run from the plugin, find it
+  from `CLAUDE_PROJECT_DIR` and stay silent where it holds no
+  `.claude-plugin/plugin.json`. None reads a hook payload's `cwd`.
 - `plugin-dev/dogfood-sync.sh` — sourced by `dogfood.sh` for its `sync` mode,
   from its own directory, never run on its own: the copy, its allowlist filter
   rules and the refusals that precede it.
