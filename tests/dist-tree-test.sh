@@ -43,6 +43,7 @@ check-frontmatter.sh
 exempt-list.sh
 check-version.sh
 dist.sh
+dist-validate.sh
 manual/dist-branch.md
 manual/dogfood.md
 manual/gates.md

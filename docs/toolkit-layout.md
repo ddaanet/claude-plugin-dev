@@ -49,6 +49,10 @@ when a bullet and the tree disagree.
   `dist-build.sh` beside it for that. Its build runs `check-refs.sh --tree` on
   the tree it built. `validate`, given the source commit, accepts the warnings
   that commit's `dist.validate-allow` lists, reading the report with `jq`.
+- `plugin-dev/dist-validate.sh` — sourced by `dist.sh` for its `validate`
+  subcommand, from its own directory, never run on its own: the extraction of
+  the tree, `claude plugin validate --strict` over it, and the
+  `dist.validate-allow` reading.
 - `plugin-dev/check-refs.sh` — refuses broken Markdown references: a link, image
   or reference definition whose relative target is missing (outside the exempt
   prefixes, `docs/changelog/` unless a root `refs.exempt` names others; root
