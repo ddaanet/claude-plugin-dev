@@ -330,7 +330,9 @@ A manifest version solves all three:
 answer inside any consumer; `update-plugin-dev` can warn on mismatch; toolkit
 scripts can read their own version from disk. The manifest, not a second file,
 because the toolkit is itself a plugin released by the recipe every consumer
-uses: the release already bumps it, the version-guard hook already protects it,
-and a `VERSION` beside it could only drift. The cost is that a reader needs
-`jq`, which the toolkit requires anyway. Submodules and packages would have made
-this moot, but those were rejected for other reasons (see "Distribution").
+uses: the release already bumps it, the version-guard hook protects it in a
+plugin whose root holds the manifest (here the release owns the field and its
+drift check catches a hand edit, as the project root has no manifest), and a
+`VERSION` beside it could only drift. The cost is that a reader needs `jq`,
+which the toolkit requires anyway. Submodules and packages would have made this
+moot, but those were rejected for other reasons (see "Distribution").
