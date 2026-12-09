@@ -60,6 +60,7 @@ make_consumer() {
     printf '# demo skill\n' > "$consumer/skills/demo/SKILL.md"
     cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
     cp "$repo_root/plugin-dev/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
+    cp "$repo_root/plugin-dev/dogfood-sync.sh" "$consumer/plugin-dev/dogfood-sync.sh"
     commit_all
 }
 

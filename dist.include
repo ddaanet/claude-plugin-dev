@@ -17,6 +17,7 @@ check-version.sh
 dist-build.sh
 dist-validate.sh
 dist.sh
+dogfood-sync.sh
 dogfood.sh
 exempt-list.sh
 gates.just

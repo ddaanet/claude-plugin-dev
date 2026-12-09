@@ -101,18 +101,18 @@ when a bullet and the tree disagree.
   both apply (`plugin-dev/` and root `plans/` as whole leading components, with
   `plugin-dev/` kept in scope when `PLUGIN_DEV_SOURCE` is non-empty).
   `dist.sh`'s `dist.include` reader stays its own.
-- `plugin-dev/dist-build.sh` — sourced by `dogfood.sh` on its `sync` path, by
-  `dist.sh tree` and by `check-refs.sh`, from their own directory, executable
-  like every shipped file that starts with `#!`. Holds `list_ignored`, which
-  lists the git-ignored paths of the repo and its initialised submodules for the
-  copy's exclude list, and reads the `$work` scratch directory its caller sets;
-  `dist_source_excludes`, which writes the rsync excludes of a source tree;
-  `dist_copy_worktree`, which copies a working tree minus ignored paths for a
-  build to run in; and `dist_has_build` and `dist_run_build`, which tell whether
-  a directory's own justfile has a public `build` recipe and run it there, with
-  the caller's message prefix in `dist_prefix`. `pre-tool` and `session-start`
-  never load it.
-- `plugin-dev/dogfood.sh` — the dogfood launcher's one script, with three
+- `plugin-dev/dist-build.sh` — sourced by `dogfood-sync.sh` for
+  `dogfood.sh sync`, by `dist.sh tree` and by `check-refs.sh`, from their own
+  directory, executable like every shipped file that starts with `#!`. Holds
+  `list_ignored`, which lists the git-ignored paths of the repo and its
+  initialised submodules for the copy's exclude list, and reads the `$work`
+  scratch directory its caller sets; `dist_source_excludes`, which writes the
+  rsync excludes of a source tree; `dist_copy_worktree`, which copies a working
+  tree minus ignored paths for a build to run in; and `dist_has_build` and
+  `dist_run_build`, which tell whether a directory's own justfile has a public
+  `build` recipe and run it there, with the caller's message prefix in
+  `dist_prefix`. `pre-tool` and `session-start` never load it.
+- `plugin-dev/dogfood.sh` — the dogfood launcher's script, with three
   subcommands. `sync` mirrors the plugin tree (the directory
   `PLUGIN_DEV_PLUGIN_ROOT` names, default the repo root), minus git-ignored
   paths and every `.git`, into `dist/plugin/`, the copy the session loads, built
@@ -123,6 +123,9 @@ when a bullet and the tree disagree.
   no directory is there to load, or `jq` is missing. Each finds the repo root
   from the script's own location, never from `CLAUDE_PROJECT_DIR` or a hook
   payload's `cwd`.
+- `plugin-dev/dogfood-sync.sh` — sourced by `dogfood.sh` for its `sync` mode,
+  from its own directory, never run on its own: the copy, its allowlist filter
+  rules and the refusals that precede it.
 - `plugin-dev/bin/claude` — the dogfood shim, a `claude` that the consumer's
   `.envrc` puts first on PATH as `PATH_add plugin-dev/bin`. Never syncs: it
   execs the next `claude` on PATH with its arguments unchanged and

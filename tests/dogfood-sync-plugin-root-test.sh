@@ -91,7 +91,7 @@ make_consumer() {
     printf 'root readme\n' > "$consumer/README.md"
     printf 'test\n' > "$consumer/tests/t.sh"
     cp "$repo_root/plugin-dev/dogfood.sh" "$repo_root/plugin-dev/dist-build.sh" \
-        "$repo_root/plugin-dev/dist.sh" "$consumer/plugin-dev/"
+        "$repo_root/plugin-dev/dogfood-sync.sh" "$repo_root/plugin-dev/dist.sh" "$consumer/plugin-dev/"
     git -C "$consumer" add -A
     git -C "$consumer" -c user.name=fixture -c user.email=fixture@example.invalid \
         -c commit.gpgsign=false commit -q -m fixture
