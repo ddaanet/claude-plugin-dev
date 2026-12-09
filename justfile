@@ -78,7 +78,7 @@ outdated-consumers:
     # The manifest's version, from VERSION for a copy vendored before 0.21.0.
     version_of() {
         local v=""
-        [ -f "$1/.claude-plugin/plugin.json" ] && v=$(jq -r '.version // empty' "$1/.claude-plugin/plugin.json")
+        [ -f "$1/.claude-plugin/plugin.json" ] && v=$(jq -r '.version // empty' "$1/.claude-plugin/plugin.json" 2>/dev/null) || v=""
         if [ -z "$v" ] && [ -f "$1/VERSION" ]; then v=$(cat "$1/VERSION"); fi
         printf '%s' "$v"
     }

@@ -96,7 +96,9 @@ esac
 vendored_version() {
     local v=""
     if [ -f "$TOOLKIT_PREFIX/.claude-plugin/plugin.json" ]; then
-        v="$(jq -r '.version // empty' "$TOOLKIT_PREFIX/.claude-plugin/plugin.json")"
+        # An unparsable manifest reads as none, so VERSION is tried and the
+        # update that would repair it still runs.
+        v="$(jq -r '.version // empty' "$TOOLKIT_PREFIX/.claude-plugin/plugin.json" 2>/dev/null)" || v=""
     fi
     if [ -z "$v" ] && [ -f "$TOOLKIT_PREFIX/VERSION" ]; then
         v="$(tr -d '[:space:]' < "$TOOLKIT_PREFIX/VERSION")"
