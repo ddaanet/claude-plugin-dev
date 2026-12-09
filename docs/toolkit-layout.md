@@ -10,11 +10,12 @@ when a bullet and the tree disagree.
   `dogfood`. Thin wrappers over the scripts beside it; not run from this repo
   directly.
 - `plugin-dev/release.sh` — the release flow itself. Validates state, bumps
-  `.claude-plugin/plugin.json`, commits, tags, pushes, creates the GitHub
-  release, and bumps the marketplace entry. `--resume` probes what already
-  landed and does only what is missing. Holds the argument parsing and the step
-  sequence; the steps live in seven sibling files it sources from its own
-  directory, sharing its shell, `set` line and globals:
+  `.claude-plugin/plugin.json` (under `PLUGIN_DEV_PLUGIN_ROOT`, the plugin's
+  directory relative to the repo root, default `.`), commits, tags, pushes,
+  creates the GitHub release, and bumps the marketplace entry. `--resume` probes
+  what already landed and does only what is missing. Holds the argument parsing
+  and the step sequence; the steps live in seven sibling files it sources from
+  its own directory, sharing its shell, `set` line and globals:
   - `plugin-dev/release-preflight.sh` — the checks every run makes before any
     side effect: clean tree and its exemptions, push route, `MARKETPLACE_DIR`.
   - `plugin-dev/release-tags.sh` — release-history reads, and the release
@@ -34,12 +35,14 @@ when a bullet and the tree disagree.
 - `plugin-dev/check-version.sh` — `plugin.json` against its `marketplace.json`
   entry. Runs as `release`'s pre-flight, so a release refuses to start atop an
   unfinished prior one.
-- `plugin-dev/update.sh` — pulls a newer toolkit version into a consumer.
-  Resolves the newest `dist-` tag when given no ref, refuses any ref outside the
-  dist lineage, and prints the migration notes for every version the pull
-  crossed.
+- `plugin-dev/update.sh` — pulls a newer toolkit version into a consumer. Reads
+  the vendored version from the manifest, or its `VERSION` file for a pre-0.21.0
+  copy. Resolves the newest `dist-` tag when given no ref, refuses any ref
+  outside the dist lineage, and prints the migration notes for every version the
+  pull crossed.
 - `plugin-dev/dist.sh` — the dist branch's one script. Reads the `dist.include`
-  allowlist at a consumer's root and builds, checks, validates and commits the
+  allowlist at a consumer's root, its paths relative to the plugin directory
+  `PLUGIN_DEV_PLUGIN_ROOT` names, and builds, checks, validates and commits the
   tree holding only the listed paths; `release.sh` publishes it as the `dist`
   branch and `dogfood.sh sync` copies the same set; `paths` takes an optional
   second directory, where the listed paths must exist, for a build's copy. Not
@@ -110,15 +113,16 @@ when a bullet and the tree disagree.
   the caller's message prefix in `dist_prefix`. `pre-tool` and `session-start`
   never load it.
 - `plugin-dev/dogfood.sh` — the dogfood launcher's one script, with three
-  subcommands. `sync` mirrors the plugin tree, minus git-ignored paths and every
-  `.git`, into `dist/plugin/`, the copy the session loads, built in a scratch
-  copy first when the plugin has a `dist.include` and a `build` recipe;
-  `pre-tool` is the `PreToolUse(Write|Edit|NotebookEdit)` hook that refuses
-  agent edits into that copy and names the source path; `session-start` is the
-  `SessionStart` hook that warns when the session does not load the copy, no
-  directory is there to load, or `jq` is missing. Each finds the repo root from
-  the script's own location, never from `CLAUDE_PROJECT_DIR` or a hook payload's
-  `cwd`.
+  subcommands. `sync` mirrors the plugin tree (the directory
+  `PLUGIN_DEV_PLUGIN_ROOT` names, default the repo root), minus git-ignored
+  paths and every `.git`, into `dist/plugin/`, the copy the session loads, built
+  in a scratch copy first when the plugin has a `dist.include` and a `build`
+  recipe; `pre-tool` is the `PreToolUse(Write|Edit|NotebookEdit)` hook that
+  refuses agent edits into that copy and names the source path; `session-start`
+  is the `SessionStart` hook that warns when the session does not load the copy,
+  no directory is there to load, or `jq` is missing. Each finds the repo root
+  from the script's own location, never from `CLAUDE_PROJECT_DIR` or a hook
+  payload's `cwd`.
 - `plugin-dev/bin/claude` — the dogfood shim, a `claude` that the consumer's
   `.envrc` puts first on PATH as `PATH_add plugin-dev/bin`. Never syncs: it
   execs the next `claude` on PATH with its arguments unchanged and

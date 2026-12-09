@@ -12,12 +12,13 @@ inside *other* repositories — keep that inversion in mind when editing.
 ## Layout
 
 **`plugin-dev/` is the shipped boundary.** Everything under it — and nothing
-else — reaches a consumer, because `just release` cuts a `dist-vX.Y.Z` tag via
-`git subtree split --prefix=plugin-dev` and consumers vendor that. Adding a file
-to `plugin-dev/` ships it to every plugin; the repo root is this repo's own
-working environment and stays here. Adding or removing a shipped file means
-updating the root `dist.include`, the one list of shipped paths:
-`tests/dist-tree-test.sh` fails on a file under `plugin-dev/` it does not cover.
+else — reaches a consumer, because `just release` cuts a `dist-vX.Y.Z` tag on a
+dist commit built from `dist.include` under `PLUGIN_DEV_PLUGIN_ROOT=plugin-dev`,
+and consumers vendor that. Adding a file to `plugin-dev/` ships it to every
+plugin; the repo root is this repo's own working environment and stays here.
+Adding or removing a shipped file means updating the root `dist.include`, the
+one list of shipped paths: `tests/dist-tree-test.sh` fails on a file under
+`plugin-dev/` it does not cover.
 
 Before adding, moving or editing a shipped file, open
 [docs/toolkit-layout.md](docs/toolkit-layout.md): it says what each one is for.

@@ -9,6 +9,15 @@ The conclusions these arguments support are listed in
 `plugin.json`'s `.version` field reflects whatever was last tagged. The release
 recipe bumps from there: `0.1.1 → 0.2.0` etc.
 
+The manifest is `.claude-plugin/plugin.json` under `PLUGIN_DEV_PLUGIN_ROOT`, the
+plugin's directory relative to the repo root, default `.`. The toolkit's own
+plugin lives in `plugin-dev/`, so the one release path serves it with a setting
+rather than a second script that drifts from this one. The release still runs
+from the repo root, so the tag, the clean-tree check and the marketplace entry
+are the repo's, and only the files the plugin owns move under the directory. A
+setting that names a directory with no manifest is refused before any side
+effect.
+
 This is the invariant the version-guard hook protects. It's also checked by the
 release recipe itself: if `plugin.json` and the newest semver tag disagree,
 release aborts with guidance to revert the manual bump. The newest *semver* tag

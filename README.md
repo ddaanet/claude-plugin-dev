@@ -193,7 +193,7 @@ on the next pull. Change the source here, cut a release, and pull the tag.
 ## Versioning
 
 Each release cuts **two** tags. `vX.Y.Z` is the source tag; `dist-vX.Y.Z` is a
-`git subtree split --prefix=plugin-dev` of the same commit, so its root tree is
+dist commit of the same release, built from `dist.include`, so its root tree is
 exactly the consumer-facing files. Consumers vendor the `dist-` tag —
 `git subtree` copies a ref's *root* tree, and this repo's root is its own
 working environment (a `memory` submodule, `.claude/`, `CLAUDE.md`, its own

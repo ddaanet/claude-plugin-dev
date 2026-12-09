@@ -59,6 +59,17 @@ with `#` are skipped. Refused, naming the line:
 
 A refused line is not matched against the tree, so it yields one refusal.
 
+### The plugin directory is re-rooted
+
+A plugin whose directory is not the repo root (this repo's `plugin-dev/`, named
+by `PLUGIN_DEV_PLUGIN_ROOT`) lists paths relative to that directory, and the
+tree is built from the directory's subtree, so its contents sit at the `dist`
+tree's root, which is what a consumer's `git subtree` copies and what the
+Anthropic directory reads as the plugin folder. The list itself stays at the
+repo root beside `dist.validate-allow` and the `build` recipe, because they
+describe the repo's release, not the plugin's files. A directory with no
+`.claude-plugin/plugin.json` in the commit is refused, naming the setting.
+
 ## Why plumbing
 
 `dist.sh tree` reads `git ls-tree -r -l -z` of the release commit, keeps the

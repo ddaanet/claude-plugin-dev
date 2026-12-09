@@ -57,9 +57,10 @@ read by Claude Code for the directory an agent works in, so a consumer's agent
 operating under `plugin-dev/` picked up this repo's hooks and instructions.
 
 The consumer-facing files therefore live under `plugin-dev/`, and `just release`
-cuts a second tag per release: `git subtree split --prefix=plugin-dev` yields a
-commit whose root **is** `plugin-dev/`, tagged `dist-vX.Y.Z`. Consumers vendor
-that. `tests/dist-tree-test.sh` fails on a file under `plugin-dev/` the root
+cuts a second tag per release: `dist-vX.Y.Z`, on the `dist` commit built from
+the root `dist.include` with `PLUGIN_DEV_PLUGIN_ROOT=plugin-dev`, whose root
+**is** `plugin-dev/`'s listed contents. Consumers vendor that.
+`tests/dist-tree-test.sh` fails on a file under `plugin-dev/` the root
 `dist.include` does not list, so adding a file to `plugin-dev/` is a deliberate
 act rather than a silent inheritance.
 
@@ -84,11 +85,12 @@ leaked paths, which came out at exactly the 8 shipped files with
 
 Rejected alternatives:
 
-- **Building the dist tree from an allowlist** with `git mktree`/`commit-tree`
-  at release time. Avoids moving files, but trades a one-time restructuring cost
-  for permanent bespoke plumbing whose failure mode is silently shipping the
-  wrong tree. `subtree split` is a supported command that does exactly this job,
-  and costs *less* release-recipe code, not more.
+- **`git subtree split --prefix=plugin-dev` as the release's own path.** It
+  yields the same tree, but it is a second release path beside the allowlist
+  build every consumer's `dist` branch uses, so the toolkit would release
+  differently from the plugins it serves. Running the one path on `plugin-dev/`
+  through `PLUGIN_DEV_PLUGIN_ROOT` ([dist-branch.md](dist-branch.md)) keeps one
+  implementation to test.
 - **Pruning the leaked paths after the subtree pull**, inside
   `update-plugin-dev`. The prune would live in the consumer's *vendored* copy,
   and it is that copy — not the tag being requested — which executes the
@@ -243,7 +245,7 @@ early guard: the script aborts if the cwd doesn't contain
 
 `update-plugin-dev` is a one-line wrapper: `bash plugin-dev/update.sh "$ref"`,
 mirroring how `release` wraps `release.sh`. The guards, ref resolution, subtree
-pull, VERSION check and migration-note printing all live in the script. A
+pull, version check and migration-note printing all live in the script. A
 justfile recipe body is second-class code here: it escapes `shellcheck` and
 `bash -n` (the precommit gate lints scripts, not recipe bodies), it cannot be
 executed directly by a test, and just's own parsing quirks apply inside it. The
@@ -263,13 +265,13 @@ import would resolve. Those steps used to live only in per-release briefs
 written by hand.
 
 A release that has such a step ships `migrations/vX.Y.Z.md` in its dist tree.
-After the pull, `update.sh` prints every note in the crossed range (old
-`VERSION` exclusive, new inclusive, `sort -V` order). The notes are guidance for
-the human to apply: an upgrade never touches files outside `plugin-dev/`,
-because a consumer's justfile and settings are theirs, and a silently-mutating
-upgrade is exactly the class of surprise the rest of this design exists to
-prevent. That includes a moved gitlore memory pointer, which the update leaves
-as it was, staged or pending, for the consumer's next commit;
+After the pull, `update.sh` prints every note in the crossed range (old version
+exclusive, new inclusive, `sort -V` order). The notes are guidance for the human
+to apply: an upgrade never touches files outside `plugin-dev/`, because a
+consumer's justfile and settings are theirs, and a silently-mutating upgrade is
+exactly the class of surprise the rest of this design exists to prevent. That
+includes a moved gitlore memory pointer, which the update leaves as it was,
+staged or pending, for the consumer's next commit;
 [clean-tree.md](clean-tree.md) argues it. Most releases need no note; the
 directory may not exist at all.
 
@@ -287,11 +289,11 @@ printed range is read by a human skimming for what needs doing, and the first
 line is what a skim reaches; a note that opens with prose about the release
 buries the one fact that decides whether to read on. A release that adds only
 pieces nothing can clash with needs no note at all. The incoming end of the
-range is the pulled `VERSION`, or the version in the `dist-vX.Y.Z` ref when the
-pulled tree has none, so it is always known. Only the outgoing end can be
-missing (a consumer copy with no `VERSION`); then the range cannot be decided,
-and `update.sh` says so and points at `plugin-dev/migrations/` instead of
-printing nothing.
+range is the pulled manifest's version, or the version in the `dist-vX.Y.Z` ref
+when the pulled tree has none, so it is always known. Only the outgoing end can
+be missing (a consumer copy with neither manifest version nor `VERSION`); then
+the range cannot be decided, and `update.sh` says so and points at
+`plugin-dev/migrations/` instead of printing nothing.
 
 Structural limit, the same one that ruled out pruning leaked paths in
 `update-plugin-dev`: the consumer's *existing* vendored copy executes the
@@ -299,18 +301,21 @@ upgrade, so the release that introduces a behaviour cannot deliver it to the
 upgrade that lands it. Tolerable for guidance — the note is also readable in the
 pulled tree and the release notes.
 
-## Toolkit version source of truth: `VERSION` file (not tags only)
+## Toolkit version source of truth: the manifest (not tags only)
 
-The toolkit ships a plain-text `VERSION` file at the repo root, bumped by the
-self-release recipe in lockstep with the git tag.
+The shipped tree's `.claude-plugin/plugin.json` holds the toolkit's version,
+bumped by the release recipe in lockstep with the git tag. A copy vendored
+before 0.21.0 holds it in a plain-text `plugin-dev/VERSION` instead, so
+`update.sh` and the root `outdated-consumers` recipe read the manifest and fall
+back to that file.
 
-Tag-only SOT was the obvious first choice — the toolkit has no `plugin.json`,
-and tags already encode releases. It was rejected because the toolkit is
-consumed via `git subtree`, and **tags don't propagate through subtree pulls**.
-A consumer's vendored `plugin-dev/` directory is "just files," with no way to
-ask "what version is this?" from inside the consumer's checkout.
+Tag-only SOT was the obvious first choice and was rejected because the toolkit
+is consumed via `git subtree`, and
+**tags don't propagate through subtree pulls**. A consumer's vendored
+`plugin-dev/` directory is "just files," with no way to ask "what version is
+this?" from inside the consumer's checkout.
 
-Concrete consequences without `VERSION`:
+Concrete consequences without a version on disk:
 
 - Consumers had to hand-maintain a version string in their `CLAUDE.md` to
   remember what they vendored — drift inevitable.
@@ -320,12 +325,12 @@ Concrete consequences without `VERSION`:
 - The toolkit's own `install.sh` and scripts couldn't self-identify without
   `git describe`, which fails on subtree-vendored copies.
 
-`VERSION` solves all three: `cat plugin-dev/VERSION` is the authoritative answer
-inside any consumer; `update-plugin-dev` can warn on mismatch; toolkit scripts
-can read their own version from disk.
-
-The cost is one line in the self-release recipe (write VERSION before the
-commit) and the discipline of bumping it together with the tag — the same
-invariant the consumer release recipe enforces on `plugin.json`. Submodules and
-packages would have made this moot, but those were rejected for other reasons
-(see "Distribution").
+A manifest version solves all three:
+`jq -r .version plugin-dev/.claude-plugin/plugin.json` is the authoritative
+answer inside any consumer; `update-plugin-dev` can warn on mismatch; toolkit
+scripts can read their own version from disk. The manifest, not a second file,
+because the toolkit is itself a plugin released by the recipe every consumer
+uses: the release already bumps it, the version-guard hook already protects it,
+and a `VERSION` beside it could only drift. The cost is that a reader needs
+`jq`, which the toolkit requires anyway. Submodules and packages would have made
+this moot, but those were rejected for other reasons (see "Distribution").

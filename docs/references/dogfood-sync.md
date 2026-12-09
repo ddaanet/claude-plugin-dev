@@ -117,12 +117,17 @@ source, and ignoring them for git drops them from the dogfood copy.
 **Rejected: syncing from the worktree, then building in `dist/plugin/`**: the
 session would load a half-built copy whenever the build failed.
 
-## The plugin root is the repo root
+## The plugin root is the repo root, or `PLUGIN_DEV_PLUGIN_ROOT`
 
-`install.sh` refuses a repo without a root `.claude-plugin/plugin.json`, and
-`release.sh` assumes one, so every consumer has the root layout and the sync
-copies from the repo root. Nested plugin roots, such as edify's `plugin/`, are
-out of scope, as edify is for the release flow.
+`install.sh` refuses a repo without a root `.claude-plugin/plugin.json`, so
+every consumer has the root layout and the sync copies from the repo root. This
+repo is the one plugin whose root is a subdirectory, `plugin-dev/`. It sets
+`PLUGIN_DEV_PLUGIN_ROOT`, the same variable `release.sh` and `dist.sh` read, so
+the copy holds what the `dist` tree holds: the manifest, the ignored paths and
+the `dist.sh` listed paths are read under that directory, and `dist.include`,
+the justfile and the build stay at the repo root. A directory with no manifest
+refuses the sync. Other nested layouts, such as edify's `plugin/`, stay out of
+scope for the release flow.
 
 ## Sync only on `just dogfood`
 

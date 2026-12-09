@@ -108,7 +108,9 @@ present tense.
 - Migration notes ship in the dist tree and are printed, never applied; a
   breaking release's note says so in its first line, from 0.15.0 on; earlier
   notes carry no marker, so an unmarked note before 0.15.0 says nothing.
-- `plugin-dev/VERSION` is the version source of truth, not the tags alone.
+- `plugin-dev/.claude-plugin/plugin.json`'s `version` is the toolkit's version
+  source of truth, not the tags alone; a copy vendored before 0.21.0 holds it in
+  `plugin-dev/VERSION`, which the update still reads.
 
 ### The release flow — [references/release-flow.md](references/release-flow.md), [references/release-branch.md](references/release-branch.md), [references/release-manifests.md](references/release-manifests.md)
 
@@ -259,7 +261,14 @@ present tense.
 
 - The toolkit releases `plugin-dev/` with the shipped `release.just`, the root
   justfile exporting `PLUGIN_DEV_PLUGIN_ROOT=plugin-dev`; the root
-  `dist.include` is the one list of shipped files.
+  `dist.include` is the one list of shipped files, so one release path serves
+  consumers and the toolkit alike.
+- `PLUGIN_DEV_PLUGIN_ROOT` is the plugin's directory relative to the repo root,
+  default `.`. With it set, the manifest, `dist.sh`'s listed paths and the
+  dogfood copy are read under that directory, and the dist tree holds its
+  contents at its root. `dist.include`, `dist.validate-allow`,
+  `release.manifests` and the `build` recipe stay at the repo root; the
+  `release.manifests` paths are relative to the repo root.
 
 ### The version-guard hook — [references/version-guard.md](references/version-guard.md)
 
@@ -273,7 +282,8 @@ present tense.
 - The session loads a real copy at `dist/plugin/`, not a symlink.
 - The copy is the whole repo tree minus what git ignores, every `.git` and
   itself, or only the `dist.include` paths when the plugin has one.
-- The plugin root is the repo root.
+- The plugin root is the repo root, or the directory `PLUGIN_DEV_PLUGIN_ROOT`
+  names.
 - The copy syncs only on `just dogfood`.
 - A launch with no copy exports the copy's path anyway.
 - `dogfood.sh` carries `sync`, `pre-tool` and `session-start`, each rooted at

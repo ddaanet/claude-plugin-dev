@@ -87,11 +87,11 @@ dotfiles).
 ## Versioning
 
 Each release cuts **two** tags. `vX.Y.Z` is the source tag; `dist-vX.Y.Z` is
-what consumers vendor — a `git subtree split --prefix=plugin-dev` of the same
-commit, so its root tree is only the consumer-facing files. Vendoring a source
-tag would copy this repo's whole working environment (its `memory` submodule,
-`.claude/`, `CLAUDE.md`, its own justfile) into the plugin, so both `install.sh`
-and `update-plugin-dev` refuse a `vX.Y.Z` ref and name the `dist-` one instead.
+what consumers vendor — a dist commit of the same release, so its root tree is
+only the consumer-facing files. Vendoring a source tag would copy this repo's
+whole working environment (its `memory` submodule, `.claude/`, `CLAUDE.md`, its
+own justfile) into the plugin, so both `install.sh` and `update-plugin-dev`
+refuse a `vX.Y.Z` ref and name the `dist-` one instead.
 
 **Always pin to a tag.** Tracking `main` defeats reproducibility — a consumer
 plugin's old git tags should still resolve to the exact toolkit content that was
@@ -241,6 +241,14 @@ environment under `plugin-dev/` — most visibly a `plugin-dev/memory` gitlink
 that makes a bare `git submodule status` fail for the whole repo. No manual
 cleanup is needed: the first pull of a `dist-` tag deletes all of it in the same
 commit.
+
+## A plugin in a subdirectory
+
+`PLUGIN_DEV_PLUGIN_ROOT` names the plugin's directory relative to the repo root
+(default `.`). The release, the `dist` tree and the dogfood copy then read
+`.claude-plugin/plugin.json` and the `dist.include` paths under it; the root
+files `dist.include`, `release.manifests` and the justfile stay put. Export it
+from the justfile.
 
 ## Extra manifests
 
