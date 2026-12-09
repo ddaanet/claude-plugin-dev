@@ -12,18 +12,21 @@ failure rolled back), `-first`, `-lost-tag`, `-push-route`, `-tags`,
 `-rollback`, `-pipefail`, `-hint-size`, and the five that release from `dev`:
 `-branch`, `-branch-resume`, `-branch-moved`, `-branch-moved-dev`, `-worktree`
 (main held by another worktree refuses before any commit or tag)),
-`release-core-root-skip-test.sh` (which runs the `release-core` suite under a
-stub `id` printing 0, to pin its root guard),
-`release-dist-{publish,resume,refusal,optin}-test.sh` (`release.sh` publishing
-the `dist` branch), `release-dist-prepush-test.sh` (the build-and-validate step
-before the first push: a validation that fails on the release commit, a refused
-tree or a failed dist commit undoes the commit and tag, from `main`, `dev` and
-on a first release; a resume undoes nothing; a landed `dist` validates nothing),
-`release-dist-allow-test.sh` (`dist.validate-allow` honoured at both
-validations, read from `HEAD` in the pre-flight and from the release commit on a
-resume whose `HEAD` added or removed it), `release-manifests{,-bump}-test.sh`
-(`release.manifests`: the check's refusals; the extras bumped with the manifest,
-rolled back with it, and resume on a tag over mismatched ones),
+`release-plugin-root-test.sh` (`PLUGIN_DEV_PLUGIN_ROOT=sub`: the subdirectory
+manifest bumped, tagged and compared by `check-version.sh`, and a root naming no
+manifest refused naming the setting), `release-core-root-skip-test.sh` (which
+runs the `release-core` suite under a stub `id` printing 0, to pin its root
+guard), `release-dist-{publish,resume,refusal,optin}-test.sh` (`release.sh`
+publishing the `dist` branch), `release-dist-prepush-test.sh` (the
+build-and-validate step before the first push: a validation that fails on the
+release commit, a refused tree or a failed dist commit undoes the commit and
+tag, from `main`, `dev` and on a first release; a resume undoes nothing; a
+landed `dist` validates nothing), `release-dist-allow-test.sh`
+(`dist.validate-allow` honoured at both validations, read from `HEAD` in the
+pre-flight and from the release commit on a resume whose `HEAD` added or removed
+it), `release-manifests{,-bump}-test.sh` (`release.manifests`: the check's
+refusals; the extras bumped with the manifest, rolled back with it, and resume
+on a tag over mismatched ones),
 `self-release-{publish,refusal,branch,amend,handoff}-test.sh` (`-branch`:
 releasing from `dev`; `-amend`: an amended release commit; `-handoff`: the
 handoff files the release commit takes, as `release-handoff`),

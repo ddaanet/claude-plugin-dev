@@ -151,7 +151,7 @@ release_preflight() {
 
     # Catch a previous release that didn't fully complete (tag/manifest bumped,
     # marketplace bump never landed) before starting a new one on top of it.
-    bash "$here/check-version.sh" || {
+    bash "$here/check-version.sh" "$manifest" "$MARKETPLACE_DIR/.claude-plugin/marketplace.json" || {
         if [ "$verifiably_unpublished" = 1 ]; then
             # Decision 1: a marketplace entry that disagrees with the manifest
             # while no release is recorded anywhere is an anomaly, not a
