@@ -13,7 +13,8 @@
 #   paths <root> [<dir>]                 print <root>/dist.include's paths, NUL-delimited; each must
 #                                        exist in <dir>, which is <root> unless given
 #
-# validate's functions live in dist-validate.sh, sourced from beside this script.
+# validate's functions live in dist-validate.sh, and the PLUGIN_DEV_PLUGIN_ROOT
+# reading in plugin-root.sh, both sourced from beside this script.
 #
 # PLUGIN_DEV_PLUGIN_ROOT, when set to other than `.`, names the plugin's
 # directory relative to the repo root: tree and paths read the listed paths
@@ -38,10 +39,10 @@ main() {
     local cmd="${1:-}"
     problems=0
     [ $# -eq 0 ] || shift
-    # The plugin root, release.sh's spelling: "" for the repo root itself.
-    sub="${PLUGIN_DEV_PLUGIN_ROOT:-.}"
-    sub="${sub%/}"
-    [ "$sub" != "." ] || sub=""
+    # The plugin root: "" for the repo root itself.
+    # shellcheck source=plugin-root.sh
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/plugin-root.sh"
+    plugin_root_sub
     case "$cmd" in
         enabled) cmd_enabled "$@" ;;
         tree) cmd_tree "$@" ;;
@@ -273,8 +274,7 @@ cmd_commit() {
 cmd_paths() {
     [ $# -eq 1 ] || [ $# -eq 2 ] || die "usage: dist.sh paths <root> [<dir>]"
     local root="$1" dir="${2:-$1}" p where
-    where="$dir${sub:+/$sub}"
-    [ "$dir" = "$root" ] || where="the build of $root"
+    if [ "$dir" = "$root" ]; then where="$dir${sub:+/$sub}"; else where="the build of $root"; fi
     dir="$dir${sub:+/$sub}"
     [ -f "$root/dist.include" ] || exit 3
     make_tmp

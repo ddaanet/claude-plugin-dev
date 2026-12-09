@@ -59,6 +59,7 @@ make_consumer() {
     printf '# demo skill\n' > "$consumer/skills/demo/SKILL.md"
     cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
     cp "$repo_root/plugin-dev/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
+    cp "$repo_root/plugin-dev/plugin-root.sh" "$consumer/plugin-dev/plugin-root.sh"
     cp "$repo_root/plugin-dev/dogfood-sync.sh" "$consumer/plugin-dev/dogfood-sync.sh"
     # The plugin's own copy, outside the consumer, as Claude Code runs a plugin
     # hook from its cache: its location names $sandbox/cache, not the consumer.

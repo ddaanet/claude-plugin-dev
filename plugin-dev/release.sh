@@ -45,13 +45,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # PLUGIN_DEV_PLUGIN_ROOT: the plugin's directory relative to the repo root,
 # default `.`. The manifest path is relative to the CWD (the repo root).
-plugin_dir="${PLUGIN_DEV_PLUGIN_ROOT:-.}"
-plugin_dir="${plugin_dir%/}"
-if [ "$plugin_dir" = "." ] || [ -z "$plugin_dir" ]; then
-    manifest=".claude-plugin/plugin.json"
-else
-    manifest="$plugin_dir/.claude-plugin/plugin.json"
-fi
+# shellcheck source=plugin-root.sh
+source "$here/plugin-root.sh"
+plugin_root_sub
+manifest="${sub:+$sub/}.claude-plugin/plugin.json"
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 note() { printf '%s\n' "$*"; }

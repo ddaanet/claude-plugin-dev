@@ -112,6 +112,11 @@ when a bullet and the tree disagree.
   `dist_run_build`, which tell whether a directory's own justfile has a public
   `build` recipe and run it there, with the caller's message prefix in
   `dist_prefix`. `pre-tool` and `session-start` never load it.
+- `plugin-dev/plugin-root.sh` — sourced by `dist.sh`, `dogfood.sh` (for `sync`)
+  and `release.sh` from their own directory, executable like every shipped file
+  that starts with `#!`. Holds `plugin_root_sub`, the one reading of
+  `PLUGIN_DEV_PLUGIN_ROOT`: it sets `sub` to the plugin's directory relative to
+  the repo root, empty for the root itself.
 - `plugin-dev/dogfood.sh` — the dogfood launcher's script, with three
   subcommands. `sync` mirrors the plugin tree (the directory
   `PLUGIN_DEV_PLUGIN_ROOT` names, default the repo root), minus git-ignored

@@ -105,6 +105,7 @@ make_consumer() {
     printf 'other:\n    @true\n' > "$consumer/justfile"
     cp "$repo_root/plugin-dev/dogfood.sh" "$consumer/plugin-dev/dogfood.sh"
     cp "$repo_root/plugin-dev/dist-build.sh" "$consumer/plugin-dev/dist-build.sh"
+    cp "$repo_root/plugin-dev/plugin-root.sh" "$consumer/plugin-dev/plugin-root.sh"
     cp "$repo_root/plugin-dev/dogfood-sync.sh" "$consumer/plugin-dev/dogfood-sync.sh"
     cp "$repo_root/plugin-dev/dist.sh" "$consumer/plugin-dev/dist.sh"
     printf '#!/bin/sh\nprintf "call\\n" >> "%s/rsync.log"\nexec "%s" "$@"\n' \

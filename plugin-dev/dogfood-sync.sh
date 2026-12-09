@@ -51,10 +51,8 @@ sync_copy() {
     local root plugin dist status=0 allowlisted=0 base src compare=()
     root="$(root_dir && printf x)"
     root="${root%x}"
-    # Not local: require_manifest reads it. Spelled as release.sh spells it.
-    sub="${PLUGIN_DEV_PLUGIN_ROOT:-.}"
-    sub="${sub%/}"
-    [[ "$sub" != "." ]] || sub=""
+    # Not local: require_manifest reads it. plugin_root_sub is in plugin-root.sh.
+    plugin_root_sub
     plugin="$root${sub:+/$sub}"
     require_manifest "$plugin" "$root"
     require_ignored_copy "$root"

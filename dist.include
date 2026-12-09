@@ -22,6 +22,7 @@ dogfood.sh
 exempt-list.sh
 gates.just
 install.sh
+plugin-root.sh
 release-dist.sh
 release-manifests.sh
 release-marketplace.sh

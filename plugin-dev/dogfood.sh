@@ -38,6 +38,8 @@ source_sync() {
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" || exit 1
     # shellcheck source=dogfood-sync.sh
     source "${here%?x}/dogfood-sync.sh"
+    # shellcheck source=plugin-root.sh
+    source "${here%?x}/plugin-root.sh"
 }
 
 usage() {
