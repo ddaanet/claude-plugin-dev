@@ -50,8 +50,8 @@ versioned with each consumer.
   release for any plugin whose manifest is at `.claude-plugin/plugin.json`.
 - Provide a `PreToolUse(Write|Edit)` hook that refuses agent edits to
   `.claude-plugin/plugin.json`'s `.version`.
-- Provide a one-shot installer that vendors the toolkit and wires it into the
-  consumer's `justfile` and `.claude/settings.json`.
+- Provide a one-shot installer that vendors the toolkit and imports its recipes
+  into the consumer's `justfile`, and ship the hooks as a plugin.
 - Provide a dogfood launcher: a `claude` shim that loads the consumer plugin
   from a copy at `dist/plugin/`, so agent edits to the source meet no
   sensitive-file prompt and a half-edited hook script never runs in the session
@@ -76,8 +76,8 @@ versioned with each consumer.
 - **Fail-fast:** misconfigured invocations (missing manifest, dirty tree,
   version desync) abort with actionable errors before any destructive or slow
   operation.
-- **Idempotent install:** re-running `install.sh` with everything already wired
-  is a no-op.
+- **Idempotent install:** re-running `install.sh` with everything already in
+  place is a no-op.
 - **Self-hosting quality:** the toolkit's own scripts pass the same kind of
   checks (`bash -n`, `shellcheck`) it implicitly recommends for consumers.
 
@@ -96,12 +96,12 @@ present tense.
 - Consumers vendor the `dist-vX.Y.Z` split ref, never the source tag.
 - A tag always, never `HEAD`.
 - A separate repository from the plugins that consume it.
-- **One `install.sh` bootstraps and wires in a single invocation** — subtree
-  add, justfile import, and the version-guard and two dogfood hooks into
-  `.claude/settings.json`.
-- `install.sh` also adds `./plugin-dev` to `.sandbox.filesystem.denyWrite`:
-  hooks run unsandboxed, so a sandboxed write to the vendored hook scripts would
-  run as unsandboxed code. No hook copy, no `excludedCommands` entry.
+- **The hooks ship as a plugin rooted at the shipped tree**, `plugin-rig`,
+  enabled per consumer at project scope: a hook command changes with a release,
+  not by rewriting each consumer's settings. `install.sh` vendors and imports in
+  one invocation and leaves `.claude/settings.json` alone.
+- No `denyWrite` entry: the hooks run from the plugin cache, outside the
+  project, and the vendored tree is as writable as the justfile naming it.
 - The first install is `curl … | bash` at a dist tag.
 - `install.sh` takes its target from `$PWD`, not an argument.
 - The update flow lives in `update.sh`, not in the recipe body.
@@ -269,6 +269,9 @@ present tense.
   contents at its root. `dist.include`, `dist.validate-allow`,
   `release.manifests` and the `build` recipe stay at the repo root; the
   `release.manifests` paths are relative to the repo root.
+- The repo root holds no manifest, so here the dogfood hooks stay silent and the
+  version-guard does not guard `plugin-dev/`'s manifest, whose version the
+  release owns.
 
 ### The version-guard hook — [references/version-guard.md](references/version-guard.md)
 
@@ -305,7 +308,7 @@ present tense.
   on no gate.
 - Claude Code refuses a sandboxed write into the loaded copy, so `dist/plugin`
   gets no `denyWrite` entry.
-- `install.sh` wires the hooks; `.envrc`, `.gitignore` and `clean` are
+- The hooks ship in the plugin; `.envrc`, `.gitignore` and `clean` are
   documented, not edited, and the sync refuses until git ignores the copy.
 - Existing consumers migrate by a printed note; breaking the hand-copied shims
   is accepted.
@@ -319,7 +322,7 @@ the node.
 - **`release` is not atomic, but it is recoverable.**
 - **No automated propagation.**
 - **Subtree pull requires the toolkit URL be reachable.**
-- **The version-guard hook fires only in consumers that ran `install.sh`.**
+- **The hooks fire only in a consumer that installed the `plugin-rig` plugin.**
 - **Toolkit updates may require a consumer justfile edit.**
 - **The shipped scripts carry a high comment volume, accepted rather than
   unnoticed.**

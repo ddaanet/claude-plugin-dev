@@ -157,12 +157,17 @@ The hook locates the manifest from `CLAUDE_PROJECT_DIR`, never from the
 payload's `cwd`. `cwd` tracks the Bash tool's persistent shell and moves with a
 `cd` or an /add-dir; a manifest looked up under a drifted cwd is simply not
 there, and the hook's own "not my file" path then exits 0. That is a silent,
-total bypass of the guard, so there is no fallback to `cwd`. Comparing that path
-against `tool_input.file_path` is done by absolutising both in shell rather than
-with `realpath -m`, which is GNU-only: on macOS both substitutions come back
-empty, the comparison succeeds, and the guard inverts into firing on every file
-written. The manifest path is constructed rather than supplied, so symlink
-resolution buys nothing that string comparison does not.
+total bypass of the guard, so there is no fallback to `cwd`. The hook runs from
+the `plugin-rig` plugin's cache, whose location names no project, so the
+variable, or the hook's working directory when it is unset, is the only route;
+it guards the manifest at the project root and nothing else, which in this repo,
+whose root holds none, means `plugin-dev/`'s manifest is left to the release's
+drift check. Comparing that path against `tool_input.file_path` is done by
+absolutising both in shell rather than with `realpath -m`, which is GNU-only: on
+macOS both substitutions come back empty, the comparison succeeds, and the guard
+inverts into firing on every file written. The manifest path is constructed
+rather than supplied, so symlink resolution buys nothing that string comparison
+does not.
 
 ## Reading the proposed version
 

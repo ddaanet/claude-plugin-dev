@@ -144,68 +144,60 @@ Embedding the toolkit inside any single consumer would couple the toolkit's
 release cadence to that plugin's, and make subtree-pull's canonical URL
 ambiguous.
 
-## Single `install.sh` handles bootstrap and wire
+## `install.sh` vendors; the hooks ship as a plugin
 
-`install.sh` does three things in one invocation: `git subtree add` the toolkit
-(if not already present), inject the `import` line into the consumer's
-`justfile`, and wire three hooks into `.claude/settings.json` — the
-version-guard, and the dogfood launcher's copy guard and `SessionStart` check
-(see [dogfood.md](dogfood.md)).
+`install.sh` does two things in one invocation: `git subtree add` the toolkit
+(if not already present) and inject the `import` line into the consumer's
+`justfile`. The justfile belongs to the consumer, so it only ever adds: the file
+keeps its own content and its trailing newline. It leaves
+`.claude/settings.json` alone.
 
-Everything it touches outside `plugin-dev/` belongs to the consumer, so it only
-ever adds: the justfile keeps its own content and its trailing newline, and
-`settings.json` is rewritten by one jq pass per hook, each appending its entry
-only if absent, and the write preserves the rest of the document, its mode and
-its ownership. A hook counts as present when any entry under its event carries
-its command, whatever that entry's matcher, a missing matcher included: a
-consumer may have rescoped it, and a second copy beside the rescoped one would
-run the command twice wherever the two matchers overlap. The file is written
-only when the result differs from it. A jq failure over an existing
-`settings.json` is a hard error that leaves the file alone — never a
-fall-through to writing a fresh one, which would mean an install silently
-replacing a consumer's whole configuration.
+The hooks — the version-guard, and the dogfood launcher's copy guard and
+`SessionStart` check (see [dogfood.md](dogfood.md)) — ship in the shipped tree,
+which `.claude-plugin/plugin.json` and `hooks/hooks.json` make the `plugin-rig`
+plugin, so each `dist-vX.Y.Z` tag is both the vendored subtree and the plugin. A
+consumer enables it with
+`claude plugin install plugin-rig@ddaanet --scope project`, which Claude Code
+records in the consumer's `.claude/settings.json`; `install.sh` prints that
+command among its first-install steps and never writes the file. Project scope,
+because the hooks act only in a repo that vendors the toolkit: enabled only
+there, they need no check past the root manifest. The marketplace entry the
+command resolves is the one `just release` maintains, from the 0.21.0 release
+on.
 
-The same pass adds `./plugin-dev` to `.sandbox.filesystem.denyWrite`, by exact
-match, keeping every other key and element. Hooks run unsandboxed, so a
-sandboxed Bash call that rewrote the vendored hook scripts would get its code
-run unsandboxed by the next hook. Claude Code merges the array across scopes, so
-the entry adds to the consumer's own. The report names it as
-`denies sandbox writes into ./plugin-dev`; the "wired the version-guard and
-dogfood hooks" line prints only when a hook was added.
+The alternative, `install.sh` writing three hook entries into each consumer's
+settings, makes the hooks a per-repo artifact: a changed hook command reaches a
+consumer only when it re-runs the installer, which then has to find and rewrite
+the old spelling in place, and the writer needs `jq` and a guard against a
+settings file that is not a JSON object. A plugin ships the commands with the
+scripts they call. What it costs: the hooks run the installed plugin's version
+while the recipes run the vendored subtree's. That is accepted because the hook
+modes read only the payload and the project tree, never a vendored script, so
+the two versions need not agree.
 
-Two alternatives are rejected. Copying the hook scripts to `.claude/hooks` moves
-the target without removing it: that directory is as writable as `plugin-dev/`,
-and the copy would drift from the vendored source. An `excludedCommands` entry
-for `just update-plugin-dev` and `just dogfood` fails because the consumer's
-`justfile` is writable: a sandboxed command could rewrite an excluded recipe,
-then have it run unsandboxed. Both recipes run at the `!` prompt or in the
-human's shell. `update.sh` probes a file create under the prefix before it
-fetches and refuses when that fails, because a refusal met mid-merge leaves the
-subtree half-updated. The entry binds every sandboxed write under `plugin-dev/`,
-so a `git checkout`, `git merge`, `git rebase` or `git stash pop` that crosses a
-commit changing the vendored toolkit fails partway too; those run at the `!`
-prompt or in the human's shell. The `.git` hooks and config that
-`version-guard.sh`'s `git` call reads are already write-denied by Claude Code,
-so that call needs nothing. `update-plugin-dev` does not re-run `install.sh`, so
-an existing consumer adds the entry by re-running it from its own shell, or by
-hand
-([the migration note](../../plugin-dev/migrations/v0.18.0.md)).
+No `denyWrite` entry is added. The hooks run from Claude Code's plugin cache,
+outside the project tree a sandboxed Bash call may write, so a sandboxed write
+cannot plant code a hook then runs unsandboxed. The vendored `plugin-dev/` holds
+what the `just` recipes run, and is exactly as writable as the consumer's
+`justfile` that names them; an entry over it would protect nothing the justfile
+leaves open, and would make every sandboxed `git checkout`, `git merge`,
+`git rebase` or `git stash pop` that crosses a toolkit change fail partway.
+`update.sh` still probes a file create under the prefix before it fetches, and
+refuses when that fails, for a consumer that keeps such an entry: a refusal met
+mid-merge leaves the subtree half-updated.
 
-Re-running `install.sh` repairs the wiring. The version-guard's earlier unquoted
-command is requoted in place, under whatever matcher the consumer gave it,
-because a path with a space split the bare one and the guard failed open. The
-report ends with the setup steps (the recipes, the first-install commit, the
+Re-running `install.sh` restores a removed justfile import. The report ends with
+the setup steps (the recipes, the plugin install, the first-install commit, the
 dogfood launcher) on the run that vendors the toolkit. Any other run that
-changed something asks for a commit of the files it wrote and points at the
-vendored manual for a setup left unfinished: only the run that vendors knows it
-is a first install, since a first install that stopped after the vendoring
-leaves the wiring as a consumer that removed a hook does.
+changed something asks for a commit of the justfile and points at the vendored
+manual for a setup left unfinished: only the run that vendors knows it is a
+first install.
 
-Earlier draft: split into a separate "vendor" step (manual `git subtree add`)
-and a vendored "wire" step (`bash plugin-dev/install.sh` post-vendor). Rejected
-— the bootstrap loop ("you can't run `plugin-dev/install.sh` until `plugin-dev/`
-exists") is solved by making the script self-aware of which phase it's in. One
-step is worth more than the conceptual purity of separation.
+A separate vendor step (a manual `git subtree add`) followed by a vendored
+install step is rejected: the bootstrap loop ("you can't run
+`plugin-dev/install.sh` until `plugin-dev/` exists") is solved by making the
+script self-aware of which phase it's in, and one step is worth more than the
+conceptual purity of separation.
 
 ## The bootstrap is `curl … | bash`, at a dist tag
 

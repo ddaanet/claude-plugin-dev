@@ -104,9 +104,9 @@ only `Write`, `Edit` and `NotebookEdit`. A sandboxed Bash write into a loaded
 plugin root is refused by Claude Code itself: a probe on CC 2.1.332 appended to
 a file under a loaded `dist/plugin/` with no `denyWrite` entry and got
 `Read-only file system`, while a control file in the project root was written.
-So `install.sh` adds no entry for `./dist/plugin`, only for `./plugin-dev`,
-which is not loaded as a plugin (see [distribution.md](distribution.md)). Only a
-copy inside the project was probed.
+So the toolkit asks for no entry for `./dist/plugin`, nor for `./plugin-dev`,
+whose scripts no hook runs (see [distribution.md](distribution.md)). Only a copy
+inside the project was probed.
 
 ## The session check reports; it does not refuse
 
@@ -217,41 +217,35 @@ by a settings file, even with identical command strings, and
 Such a script meets it only when the shim is on its PATH and the copy exists.
 
 **Launching from a subdirectory.** The shim does not refuse it. Such a session
-loads the copy, because the path is absolute, but none of the root's project
-hooks fire: Claude Code reads project settings from the launch directory only,
-not the git root (probed on CC 2.1.284,
-[probe-subdir-hooks.md](../../plans/2026-09-26-dist-copy-dogfood-launcher/reports/probe-subdir-hooks.md)).
-The session has no copy guard, no `SessionStart` check and no version-guard, and
-nothing reports their absence. A copy edit still meets the path-safety `ask`,
-which is why this is accepted. A warning printed by the shim before its exec
-would not help, since the TUI hides it; the manual says to launch from the root.
+loads the copy, because the path is absolute, but none of the toolkit's hooks
+fire: Claude Code reads project settings from the launch directory only, not the
+git root (probed for hooks wired in project settings on CC 2.1.284,
+[probe-subdir-hooks.md](../../plans/2026-09-26-dist-copy-dogfood-launcher/reports/probe-subdir-hooks.md)),
+and the `plugin-rig` plugin is enabled in that same file; the plugin case was
+not probed separately. The session has no copy guard, no `SessionStart` check
+and no version-guard, and nothing reports their absence. A copy edit still meets
+the path-safety `ask`, which is why this is accepted. A warning printed by the
+shim before its exec would not help, since the TUI hides it; the manual says to
+launch from the root.
 
-## `install.sh` wires the hooks, and only the hooks
+## The plugin carries the hooks; the rest is documented
 
-Step 3 of `install.sh` is one function of (event, matcher, command), called
-three times: the version-guard on `PreToolUse` `Write|Edit`, the copy guard on
-`PreToolUse` `Write|Edit|NotebookEdit`, and the check on `SessionStart` with no
-matcher.
+`hooks/hooks.json` registers three hooks: the version-guard on `PreToolUse`
+`Write|Edit`, the copy guard on `PreToolUse` `Write|Edit|NotebookEdit`, and the
+check on `SessionStart` with no matcher. Why a plugin rather than entries
+`install.sh` writes into each consumer's settings is argued in
+[distribution.md](distribution.md).
 
-An entry counts as present when any entry under the same event carries the same
-command, whatever its matcher, a missing one included. The consumer may have
-rescoped a hook, and a second copy beside the rescoped one would run the command
-twice wherever the two matchers overlap.
-
-All three commands quote the variable,
-`bash "${CLAUDE_PROJECT_DIR}/plugin-dev/dogfood.sh" pre-tool`, so a repo path
-with a space survives the hook shell. The version-guard's string was once bare,
-and a bare variable word-splits there: the shell reports
+Every command quotes the variable,
+`bash "${CLAUDE_PLUGIN_ROOT}/dogfood.sh" pre-tool`, so a path with a space
+survives the hook shell. A bare variable word-splits there: the shell reports
 `No such file or directory` for the part before the blank, exit 127 is a
-non-blocking hook error, and the guard fails open without a word. Presence is
-matched on the command string, so quoting it alone would make a re-run append a
-quoted guard beside every existing consumer's bare one. `add_hook` therefore
-takes the old spelling as an optional fourth argument: with the new string
-present it removes the old entry, and with only the old one present it rewrites
-that entry's command in place, so a matcher the consumer rescoped it to
-survives. The run reports the rewrite, and a second run is a no-op. `update.sh`
-never rewires settings, so an existing consumer gets the quoted string by
-re-running `install.sh`, which `migrations/v0.9.3.md` asks for.
+non-blocking hook error, and the guard fails open without a word.
+`tests/hooks-json-test.sh` asserts the three hooks and the quoting.
+
+In this repo the root holds no `.claude-plugin/plugin.json` (the toolkit's
+manifest is `plugin-dev/`'s), so both dogfood hooks exit silently here, as the
+version-guard does.
 
 `.envrc`, `.gitignore` and the consumer's `clean` recipe are documented in the
 manual, not edited. The `PATH_add` has to land after gitlore's and needs a

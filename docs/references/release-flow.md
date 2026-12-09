@@ -51,7 +51,7 @@ Under the bump-from-current rule that first release publishes `0.1.1`, and
 released here meets it.
 
 The seed cannot be fixed where it originates. `install.sh` vendors the toolkit
-and wires the recipe and hook into an *existing* manifest — it never writes a
+and wires the recipe import beside an *existing* manifest — it never writes a
 version — and the scaffold that does write one belongs to a different project.
 So the fix lives on this side.
 

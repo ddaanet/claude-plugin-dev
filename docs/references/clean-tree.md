@@ -38,7 +38,7 @@ refusal naming it, and the maintainer has decided to accept the refusal its
 removal brings back.
 
 What it costs, accepted. An uncommitted edit to a tracked
-`.claude/settings.json` (the version-guard wiring) or to
+`.claude/settings.json` (the `plugin-rig` enablement) or to
 `.claude/gitlore-hook-setup` (gitlore's tracked install state) stops a release
 until it is committed. Untracked and gitignored files under `.claude/`
 (`settings.local.json`, `gitlore-memory-message`) never appeared in

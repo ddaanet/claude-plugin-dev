@@ -82,6 +82,10 @@ dotfiles).
 - **`install.sh`** — one-shot install script: vendors the toolkit (resolving the
   newest `dist-` tag when no ref is given) and inserts the justfile import line.
   Idempotent.
+- **`.claude-plugin/plugin.json`, `hooks/hooks.json`** — make this tree the
+  `plugin-rig` plugin, which registers the version-guard and the two dogfood
+  hooks. A plugin enables it at project scope; see
+  [Installing in a plugin](#installing-in-a-plugin).
 
 ## Versioning
 
@@ -159,9 +163,13 @@ prerelease: precommit evals
 recipe that doesn't exist, so omitting it fails every recipe immediately with
 `unknown dependency prerelease` — not silently at release time.
 
-Commit:
+Enable the toolkit's hooks, which ship as the `plugin-rig` plugin, and commit;
+the install writes the `.claude/settings.json` the commit adds, recording the
+plugin at project scope. The plugin install works from the 0.21.0 release on,
+which publishes its marketplace entry.
 
 ```sh
+claude plugin install plugin-rig@ddaanet --scope project
 git add plugin-dev justfile .claude/settings.json
 git commit -m "add claude-plugin-dev toolkit"
 ```

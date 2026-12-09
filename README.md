@@ -129,9 +129,12 @@ immediately rather than silently at release time. For most plugins
 `prerelease: precommit` is the whole recipe; a plugin with slow or paid checks
 widens it (`prerelease: precommit evals`) without putting them on every commit.
 
-Commit the result:
+Enable the toolkit's hooks, which ship as the `plugin-rig` plugin, and commit;
+the install writes the `.claude/settings.json` the commit adds. The plugin
+install works from the 0.21.0 release on, which publishes its marketplace entry.
 
 ```sh
+claude plugin install plugin-rig@ddaanet --scope project
 git add plugin-dev justfile .claude/settings.json
 git commit -m "add claude-plugin-dev toolkit"
 ```

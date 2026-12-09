@@ -30,10 +30,15 @@ deliberate per-consumer decision — by design, but worth being explicit about.
 
 Fully offline development of consumers works, but updates need network.
 
-## The version-guard hook fires only in consumers that ran `install.sh`
+## The hooks fire only in a consumer that installed the `plugin-rig` plugin
 
-A consumer that vendored the toolkit but skipped installing the hook is
-unprotected. Mitigation: `install.sh` does both in one step.
+A consumer that vendored the toolkit but never ran
+`claude plugin install plugin-rig@ddaanet --scope project` has no version-guard,
+copy guard or `SessionStart` check, and nothing reports their absence: the check
+that would is one of them. `install.sh` prints the command among its
+first-install steps rather than running it, so `.claude/settings.json` is only
+ever written by Claude Code. The command resolves once the 0.21.0 release has
+published the plugin's marketplace entry.
 
 ## Toolkit updates may require a consumer justfile edit
 
@@ -53,10 +58,10 @@ moves.
 
 ## A dogfood session launched from a subdirectory runs without its project hooks
 
-Claude Code reads project settings from the launch directory only, so the copy
-loads but the copy guard, the `SessionStart` check and the version-guard do not
-fire, and nothing reports it. The shim does not refuse; the manual says to
-launch from the repo root.
+Claude Code reads project settings, the plugin's project-scope enablement among
+them, from the launch directory only, so the copy loads but the copy guard, the
+`SessionStart` check and the version-guard do not fire, and nothing reports it.
+The shim does not refuse; the manual says to launch from the repo root.
 
 ## The dogfood sync is unprobed against macOS rsync
 

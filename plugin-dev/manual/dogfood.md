@@ -68,10 +68,11 @@ relaunch is needed. That was verified headless; the interactive command was not
 run. Until then `/plugin` lists the missing directory under Errors, and
 `/reload-plugins` reports one load error.
 
-From a subdirectory the session still loads the copy, but no project hook fires:
-Claude Code reads `.claude/settings.json` from the launch directory only. That
-session runs without the copy guard, the `SessionStart` check and the
-version-guard, and nothing reports their absence.
+From a subdirectory the session still loads the copy, but none of the toolkit's
+hooks fires: Claude Code reads `.claude/settings.json`, where the `plugin-rig`
+plugin is enabled, from the launch directory only. That session runs without the
+copy guard, the `SessionStart` check and the version-guard, and nothing reports
+their absence.
 
 #### Promoting changes
 
