@@ -9,9 +9,10 @@ these arguments support are listed in [../design.md](../design.md).
 A plugin that ships a second surface beside the Claude Code one (a port with its
 own manifest and no marketplace entry) keeps a `.version` in that file too, and
 the tag has to carry both at one version. A plugin opts in with a root file,
-`release.manifests`: one path per line, relative to the plugin root, read
-literally (no globs, no comments), blank lines skipped. Absent, every step below
-is a no-op and nothing else about the release changes.
+`release.manifests`: one path per line, relative to the repo root even when
+`PLUGIN_DEV_PLUGIN_ROOT` names a subdirectory plugin, read literally (no globs,
+no comments), blank lines skipped. Absent, every step below is a no-op and
+nothing else about the release changes.
 
 The release bumps them, because only the release knows the tier. It writes the
 new version into each listed file through `jq`, as it does for `plugin.json`,

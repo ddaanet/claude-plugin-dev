@@ -21,12 +21,15 @@ publishing the `dist` branch), `release-dist-prepush-test.sh` (the
 build-and-validate step before the first push: a validation that fails on the
 release commit, a refused tree or a failed dist commit undoes the commit and
 tag, from `main`, `dev` and on a first release; a resume undoes nothing; a
-landed `dist` validates nothing), `release-dist-allow-test.sh`
-(`dist.validate-allow` honoured at both validations, read from `HEAD` in the
-pre-flight and from the release commit on a resume whose `HEAD` added or removed
-it), `release-manifests{,-bump}-test.sh` (`release.manifests`: the check's
-refusals; the extras bumped with the manifest, rolled back with it, and resume
-on a tag over mismatched ones),
+landed `dist` validates nothing), `release-dist-plugin-root-test.sh`
+(`PLUGIN_DEV_PLUGIN_ROOT=sub`: the `dist` branch holds `sub`'s listed files at
+its root, validated there, and a listed path only the repo root holds refused
+before any commit), `release-dist-allow-test.sh` (`dist.validate-allow` honoured
+at both validations, read from `HEAD` in the pre-flight and from the release
+commit on a resume whose `HEAD` added or removed it),
+`release-manifests{,-bump}-test.sh` (`release.manifests`: the check's refusals;
+the extras bumped with the manifest, rolled back with it, and resume on a tag
+over mismatched ones),
 `self-release-{publish,refusal,branch,amend,handoff}-test.sh` (`-branch`:
 releasing from `dev`; `-amend`: an amended release commit; `-handoff`: the
 handoff files the release commit takes, as `release-handoff`),
@@ -47,7 +50,11 @@ tracked change refused), `dist-tree-test.sh` (the shipped-file list),
 `hooks-json-test.sh` (the plugin's `hooks/hooks.json`: exactly the three hooks,
 every command quoting `"${CLAUDE_PLUGIN_ROOT}"`, every script it names shipped),
 `dist-{build,refusal,warning,subcommands}-test.sh` (`dist.sh`'s allowlist, tree
-build, refusals, warnings and other subcommands), `dist-validate-allow-test.sh`
+build, refusals, warnings and other subcommands), `dist-plugin-root-test.sh`
+(`dist.sh tree` and `paths` with `PLUGIN_DEV_PLUGIN_ROOT`: the plugin root's
+listed contents at the tree's root, `.` and unset alike, a root-only path
+matching nothing, a root with no manifest refused naming the setting, a build at
+the repo root), `dist-validate-allow-test.sh`
 (`dist.sh validate <tree> <commit>` against a stub `claude` printing a JSON
 report: listed warnings accepted and printed, an unlisted one or an error
 refused with the human report, a stale entry named, the file read from the
@@ -92,6 +99,9 @@ holds the edits and leaves out ignored paths, the build's files are synced
 though git ignores them, the worktree gains nothing, a failed build or an
 unparsable justfile leaves `dist/` untouched, an inherited `GIT_INDEX_FILE` in a
 repo with a submodule, and no copy for a plugin without a `build`),
-`dogfood-pre-tool-{paths,jq}-test.sh` and
+`dogfood-sync-plugin-root-test.sh` (`sync` with `PLUGIN_DEV_PLUGIN_ROOT`: the
+plugin root's files at the copy's root, its ignored files left out,
+`dist.include` paths and a root build's output under it, a root with no manifest
+or a root-only listed path refused), `dogfood-pre-tool-{paths,jq}-test.sh` and
 `dogfood-session-{start,warn}-test.sh`) and
 `dogfood-launcher-{exec,path,bin}-test.sh` (the `bin/claude` shim).

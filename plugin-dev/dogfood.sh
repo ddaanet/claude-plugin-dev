@@ -68,11 +68,21 @@ usage() {
 # dist/plugin/ is made or touched, and the EXIT trap removes $work whatever the
 # status. The root's justfile is read only with a dist.include, so a plugin
 # without one syncs as before.
+#
+# PLUGIN_DEV_PLUGIN_ROOT, when set to other than `.`, names the plugin's
+# directory relative to <root>, and the copy holds that directory's contents:
+# the manifest, the ignored paths and dist.sh's listed paths are read there,
+# while dist.include, the justfile and the build stay at <root>.
 sync_copy() {
-    local root dist status=0 allowlisted=0 src compare=()
+    local root plugin dist status=0 allowlisted=0 base src compare=()
     root="$(root_dir && printf x)"
     root="${root%x}"
-    require_manifest "$root"
+    # Not local: require_manifest reads it. Spelled as release.sh spells it.
+    sub="${PLUGIN_DEV_PLUGIN_ROOT:-.}"
+    sub="${sub%/}"
+    [[ "$sub" != "." ]] || sub=""
+    plugin="$root${sub:+/$sub}"
+    require_manifest "$plugin" "$root"
     require_ignored_copy "$root"
     require_rsync
     # Not local: the EXIT trap reads it after sync_copy has returned.
@@ -85,18 +95,19 @@ sync_copy() {
     source "${dist%/dist.sh}/dist-build.sh"
     # shellcheck disable=SC2034  # read by dist-build.sh's functions
     dist_prefix=dogfood
-    src="$root"
+    base="$root"
     if [[ -f "$dist" && -f "$root/dist.include" ]] && dist_has_build "$root"; then
-        src="$work/copy"
+        base="$work/copy"
         compare=(--checksum)
-        dist_copy_worktree "$root" "$src"
-        dist_run_build "$src"
+        dist_copy_worktree "$root" "$base"
+        dist_run_build "$base"
         printf '%s\0' '.git' '/dist/plugin/' >"$work/excludes"
     else
-        dist_source_excludes "$root" "$work/excludes"
+        dist_source_excludes "$plugin" "$work/excludes"
     fi
+    src="$base${sub:+/$sub}"
     if [[ -f "$dist" ]]; then
-        bash "$dist" paths "$root" "$src" >"$work/listed" || status=$?
+        bash "$dist" paths "$root" "$base" >"$work/listed" || status=$?
         case "$status" in
             0) allowlisted=1 ;;
             3) ;;
@@ -345,11 +356,18 @@ physical_path() {
     )
 }
 
+# require_manifest <plugin-dir> <root>: refuse a plugin directory with no
+# manifest, naming the setting when one names the directory.
 require_manifest() {
-    if [[ ! -f "$1/.claude-plugin/plugin.json" ]]; then
+    if [[ -f "$1/.claude-plugin/plugin.json" ]]; then
+        return
+    elif [[ -n "$sub" ]]; then
+        printf 'dogfood: PLUGIN_DEV_PLUGIN_ROOT=%s names no directory with a .claude-plugin/plugin.json in %s; sync refused\n' \
+            "$PLUGIN_DEV_PLUGIN_ROOT" "$2" >&2
+    else
         printf 'dogfood: %s/.claude-plugin/plugin.json not found; sync refused\n' "$1" >&2
-        exit 1
     fi
+    exit 1
 }
 
 # The trailing slash matters: a first sync has no dist/plugin yet, and git

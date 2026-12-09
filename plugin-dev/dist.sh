@@ -15,6 +15,11 @@
 #
 # validate's functions live in dist-validate.sh, sourced from beside this script.
 #
+# PLUGIN_DEV_PLUGIN_ROOT, when set to other than `.`, names the plugin's
+# directory relative to the repo root: tree and paths read the listed paths
+# relative to it, and the tree holds its contents at its own root. dist.include
+# and dist.validate-allow stay at the repo root, and a build recipe runs there.
+#
 # The allowlist is one path per line, relative to the root. Blank lines and
 # lines starting with # are skipped; a trailing / is stripped. Paths are
 # literal: absolute paths, .. components, leading or trailing blanks, and the
@@ -33,6 +38,10 @@ main() {
     local cmd="${1:-}"
     problems=0
     [ $# -eq 0 ] || shift
+    # The plugin root, release.sh's spelling: "" for the repo root itself.
+    sub="${PLUGIN_DEV_PLUGIN_ROOT:-.}"
+    sub="${sub%/}"
+    [ "$sub" != "." ] || sub=""
     case "$cmd" in
         enabled) cmd_enabled "$@" ;;
         tree) cmd_tree "$@" ;;
@@ -56,7 +65,7 @@ cmd_enabled() {
 cmd_tree() {
     [ $# -eq 1 ] || die "usage: dist.sh tree <commit>"
     local commit manifest_sha i p path mode sha meta entry included
-    local count tree
+    local count tree base
     commit="$(git rev-parse --verify --quiet "$1^{commit}")" || die "'$1' is not a commit"
     command -v jq >/dev/null 2>&1 || die "jq is not on PATH; tree reads the license from plugin.json"
     make_tmp
@@ -64,6 +73,12 @@ cmd_tree() {
         || die "no dist.include in $commit: the plugin is not opted in"
     git cat-file blob "$commit:dist.include" > "$tmp/allow"
     read_allowlist "$tmp/allow" "$tmp/listed"
+    base="$commit"
+    if [ -n "$sub" ]; then
+        [ "$(git cat-file -t "$commit:$sub/.claude-plugin/plugin.json" 2>/dev/null)" = blob ] \
+            || die "PLUGIN_DEV_PLUGIN_ROOT=$PLUGIN_DEV_PLUGIN_ROOT names no directory with a .claude-plugin/plugin.json in $commit"
+        base="$commit:$sub"
+    fi
 
     listed=()
     while IFS= read -r -d '' p; do
@@ -77,10 +92,10 @@ cmd_tree() {
         i=$((i + 1))
     done
 
-    # Every entry of the commit, recursive. An entry is in the result when it
-    # equals a listed path or sits under one, and, after a build, when the build
-    # left it a file (a gitlink: a directory) at that path.
-    git ls-tree --full-tree -r -z "$commit" > "$tmp/ls"
+    # Every entry of the commit's plugin root, recursive. An entry is in the
+    # result when it equals a listed path or sits under one, and, after a build,
+    # when the build left it a file (a gitlink: a directory) at that path.
+    git ls-tree --full-tree -r -z "$base" > "$tmp/ls"
     : > "$tmp/info"
     build_copy "$commit"
     while IFS= read -r -d '' entry; do
@@ -144,8 +159,9 @@ mark_listed() {
 # temporary index so neither the caller's index nor its worktree is read or
 # written: $tmp/copy, which dist_has_build judges and where the build runs, and,
 # only when the build exists, $tmp/orig, never touched. Sets built to 1 then,
-# else 0. dist_has_build is the one judge of the justfile and answers 1, with no
-# need of just, for a commit with none.
+# and points copy and orig at the plugin root inside each, else 0.
+# dist_has_build is the one judge of the justfile and answers 1, with no need of
+# just, for a commit with none.
 build_copy() {
     local here
     built=0
@@ -162,6 +178,8 @@ build_copy() {
         checkout_commit "$1" "$orig"
         dist_run_build "$copy"
         built=1
+        copy="$copy${sub:+/$sub}"
+        orig="$orig${sub:+/$sub}"
     fi
 }
 
@@ -255,8 +273,9 @@ cmd_commit() {
 cmd_paths() {
     [ $# -eq 1 ] || [ $# -eq 2 ] || die "usage: dist.sh paths <root> [<dir>]"
     local root="$1" dir="${2:-$1}" p where
-    where="$dir"
+    where="$dir${sub:+/$sub}"
     [ "$dir" = "$root" ] || where="the build of $root"
+    dir="$dir${sub:+/$sub}"
     [ -f "$root/dist.include" ] || exit 3
     make_tmp
     read_allowlist "$root/dist.include" "$tmp/listed"

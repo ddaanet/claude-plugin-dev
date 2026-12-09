@@ -43,9 +43,10 @@ the sync changes for it.
 
 ### The line rules
 
-A path is literal. One per line, relative to the root; a trailing `/` is
-stripped; blank lines and lines starting with `#` are skipped. Refused, naming
-the line:
+A path is literal. One per line, relative to the plugin root: the repo root, or
+the directory `PLUGIN_DEV_PLUGIN_ROOT` names, whose contents then sit at the
+dist tree's root. A trailing `/` is stripped; blank lines and lines starting
+with `#` are skipped. Refused, naming the line:
 
 - an absolute path, a `..` component, a `.` component, an empty component, and a
   `.git` component;
