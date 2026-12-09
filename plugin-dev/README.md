@@ -80,9 +80,8 @@ dotfiles).
 - **`run-bats.sh`** — opt-in quiet runner for `bats`: failures and a pass, fail
   and skip count instead of the TAP stream.
 - **`install.sh`** — one-shot install script: vendors the toolkit (resolving the
-  newest `dist-` tag when no ref is given), inserts the justfile import line,
-  and wires the version-guard hook and the two dogfood hooks into
-  `.claude/settings.json`. Idempotent.
+  newest `dist-` tag when no ref is given) and inserts the justfile import line.
+  Idempotent.
 
 ## Versioning
 
@@ -120,29 +119,16 @@ This block never names a version, so it cannot go stale. To pin an older
 version, substitute its dist tag in both places. The first install needs `curl`;
 nothing else here does.
 
-`install.sh` does three things:
+`install.sh` does two things:
 
 1. `git subtree add --prefix=plugin-dev … dist-vX.Y.Z --squash` (vendors the
    toolkit at the resolved or given dist tag).
 2. Adds `import 'plugin-dev/release.just'` to the plugin's `justfile` (creating
    one if absent).
-3. Wires the version-guard hook and the two dogfood hooks, the `PreToolUse` copy
-   guard and the `SessionStart` check, into `.claude/settings.json`, and adds
-   `./plugin-dev` to its `sandbox.filesystem.denyWrite`, so a sandboxed command
-   cannot rewrite the hook scripts the hooks run unsandboxed.
 
 It's idempotent — re-running with everything already in place is a no-op. The
-vendored copy at `plugin-dev/install.sh` can be re-run after clone or after
-wiring drift to repair the wiring without re-vendoring.
-
-The hook commands double-quote `${CLAUDE_PROJECT_DIR}`, so a plugin checked out
-under a path with a space still runs them. Earlier releases wrote the
-version-guard command unquoted, and Claude Code treats the failure of that
-command as a non-blocking error: the guard failed open, silently. A re-run
-rewrites that entry to the quoted form in place, under whatever matcher you gave
-it, and reports `version-guard hook requoted`. `update-plugin-dev` does not
-re-run the installer, so a plugin vendored before the change gets the fix by
-running `bash plugin-dev/install.sh` once, from your own shell.
+vendored copy at `plugin-dev/install.sh` can be re-run to restore a removed
+justfile import without re-vendoring.
 
 Then define two project-specific recipes in `justfile`: `precommit`, your commit
 gate, and `prerelease`, the gate `release` depends on.
@@ -181,21 +167,20 @@ git commit -m "add claude-plugin-dev toolkit"
 ```
 
 Then follow [Dogfooding](#dogfooding) → [Setup](manual/dogfood.md#setup), which
-ends with a first `just dogfood`. The `SessionStart` hook the install wired
-warns on every session until the shim is on PATH, the sync refuses to run until
-git ignores the copy, and a launch before `just dogfood` has created it starts
-without the plugin and says so.
+ends with a first `just dogfood`. The `SessionStart` hook warns on every session
+until the shim is on PATH, the sync refuses to run until git ignores the copy,
+and a launch before `just dogfood` has created it starts without the plugin and
+says so.
 
 ## Updating in a plugin
 
-Once `install.sh` has added its `denyWrite` entry, the sandbox denies writes
-into `plugin-dev/`, so run `just update-plugin-dev` at the `!` prompt of an
-agent session, or in your own shell, not through the agent's Bash tool;
-sandboxed, it refuses up front. Any other sandboxed command that writes under
-`plugin-dev/` is refused too: a `git checkout`, `git merge`, `git rebase` or
-`git stash pop` that crosses a commit changing the vendored toolkit fails
-partway and can leave a half-applied checkout, so run those at the `!` prompt or
-in your own shell as well.
+When the sandbox denies writes into `plugin-dev/`, run `just update-plugin-dev`
+at the `!` prompt of an agent session, or in your own shell, not through the
+agent's Bash tool; sandboxed, it refuses up front. Any other sandboxed command
+that writes under `plugin-dev/` is refused too: a `git checkout`, `git merge`,
+`git rebase` or `git stash pop` that crosses a commit changing the vendored
+toolkit fails partway and can leave a half-applied checkout, so run those at the
+`!` prompt or in your own shell as well.
 
 ```sh
 just update-plugin-dev                 # newest dist tag on the remote

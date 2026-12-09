@@ -146,19 +146,10 @@ ref" for the reasoning.
   human notice. Don't conflate them. Don't soften the agent message into
   something an agent could read as instruction (e.g. "you can run X to bypass" —
   actively bad).
-- **`${CLAUDE_PROJECT_DIR}` in `install.sh`'s hook commands is intentionally
-  single-quoted** — in `hook_cmd` (version-guard), in `legacy_hook_cmd` and in
-  the dogfood hooks' `pretool_cmd` and `session_cmd`. Claude Code expands it at
-  hook-fire time, not bash at install time. The `# shellcheck disable=SC2016`
-  above each of the four is load-bearing. Inside the single quotes, all three
-  live commands double-quote `"${CLAUDE_PROJECT_DIR}"`, so a repo path with a
-  space survives the hook shell; a bare one word-splits and the guard fails
-  open. `legacy_hook_cmd` is the bare spelling `hook_cmd` used to have.
-  `add_hook` counts a hook as already wired when an entry under its event
-  carries the same command string, so it takes the legacy spelling as an
-  optional fourth argument and rewrites that entry in place — the consumer's
-  matcher survives — instead of appending a second version-guard beside it. Only
-  the version-guard call passes it.
+- **Every command in `plugin-dev/hooks/hooks.json` double-quotes
+  `"${CLAUDE_PLUGIN_ROOT}"`** inside the JSON string. Claude Code expands it at
+  hook-fire time; a bare one word-splits on a plugin root holding a space, and
+  the guard fails open. `tests/hooks-json-test.sh` asserts it for every command.
 - **Root-level scripts are not hardened to match `plugin-dev/`.**
   `scripts/run-suites.sh` and the `justfile` recipes serve one maintainer, who
   can read the script; a guard the shipped scripts carry for consumers is no

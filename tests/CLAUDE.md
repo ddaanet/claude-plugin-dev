@@ -37,44 +37,44 @@ staged-then-reverted included, refused), `run-bats-test.sh` (the quiet runner,
 against a stub `bats`), `gates-{sentinel,guards,inputs,hash}-test.sh`
 (`gates.just`'s cache, its guards, the files it hashes and the re-hash after a
 formatter, driven through real `just` recipes in a fixture consumer),
-`install-{vendor,settings,legacy}-test.sh` (`install.sh`'s vendoring, settings
-wiring and legacy-entry migration), `install-sandbox-test.sh` (the
-`./plugin-dev` `denyWrite` entry and its report line, and the next steps a first
-install and a re-run each print), `install-memory-test.sh` (a moved gitlore
-memory pointer, unstaged or staged, installed past and left as it was; any other
-tracked change refused), `dist-tree-test.sh` (every file under `plugin-dev/`
-covered by the root `dist.include`, the migration-note filenames, execute bits,
-no gitlink), `hooks-json-test.sh` (the plugin's `hooks/hooks.json`: exactly the
-three hooks, every command quoting `"${CLAUDE_PLUGIN_ROOT}"`, every script it
-names shipped), `dist-{build,refusal,warning,subcommands}-test.sh` (`dist.sh`'s
-allowlist, tree build, refusals, warnings and other subcommands),
-`dist-plugin-root-test.sh` (`dist.sh tree` and `paths` with
-`PLUGIN_DEV_PLUGIN_ROOT`: the plugin root's listed contents at the tree's root,
-`.` and unset alike, a root-only path matching nothing, a root with no manifest
-refused naming the setting, a build at the repo root),
-`dist-validate-allow-test.sh` (`dist.sh validate <tree> <commit>` against a stub
-`claude` printing a JSON report: listed warnings accepted and printed, an
-unlisted one or an error refused with the human report, a stale entry named, the
-file read from the commit and not the worktree, CRLF and `jq` refusals),
-`dist-recipe-test.sh` (`dist.sh tree` with a `build` recipe: what it adds,
-changes and deletes, a build that writes nothing giving the tree of the commit
-without the recipe, the commit's `.gitattributes` applied whatever the worktree
-holds, from a subdirectory and a linked worktree too, the refusals, recipes that
-must not run, git's variables kept from the build, no scratch left, and
-`dist_has_build` and `dist_run_build` through an `if`),
-`check-refs-{syntax,scan,shipped}-test.sh` (`check-refs.sh`: what a reference
-is, which files are read and exempt, `plans/` always skipped, and the shipped
-check), `check-refs-build-test.sh` (`check-refs.sh` with a `build` recipe: a
-listed path only the build creates, listed files read and targeted as the build
-left them, unlisted ones as the working tree has them, a failing build, no build
-for `--shipped` or a private recipe, no scratch left, and a real pre-commit hook
-in a repo with a submodule, under `git commit` and `-a`),
-`check-size-{scope,exempt,report}-test.sh` (`check-size.sh`: which files are
-counted (including `linguist-generated` files), the `size.exempt` refusals, and
-the report, caps and counts), `check-modes-test.sh` (`check-modes.sh`, run from
-a copy in a fixture `plugin-dev/`: a `#!` file at 644 is refused with
-`mode-lost`, the hint's chmod clears it, which files are read, and the sign-off
-count), `check-frontmatter-{block,fields,scope,interpreter}-test.sh`
+`install-vendor-test.sh` (`install.sh`'s vendoring and its refusals, the
+justfile import, `.claude/settings.json` left as it was, present or absent, and
+the next steps a first install and a re-run each print),
+`install-memory-test.sh` (a moved gitlore memory pointer, unstaged or staged,
+installed past and left as it was; any other tracked change refused),
+`dist-tree-test.sh` (every file under `plugin-dev/` covered by the root
+`dist.include`, the migration-note filenames, execute bits, no gitlink),
+`hooks-json-test.sh` (the plugin's `hooks/hooks.json`: exactly the three hooks,
+every command quoting `"${CLAUDE_PLUGIN_ROOT}"`, every script it names shipped),
+`dist-{build,refusal,warning,subcommands}-test.sh` (`dist.sh`'s allowlist, tree
+build, refusals, warnings and other subcommands), `dist-plugin-root-test.sh`
+(`dist.sh tree` and `paths` with `PLUGIN_DEV_PLUGIN_ROOT`: the plugin root's
+listed contents at the tree's root, `.` and unset alike, a root-only path
+matching nothing, a root with no manifest refused naming the setting, a build at
+the repo root), `dist-validate-allow-test.sh`
+(`dist.sh validate <tree> <commit>` against a stub `claude` printing a JSON
+report: listed warnings accepted and printed, an unlisted one or an error
+refused with the human report, a stale entry named, the file read from the
+commit and not the worktree, CRLF and `jq` refusals), `dist-recipe-test.sh`
+(`dist.sh tree` with a `build` recipe: what it adds, changes and deletes, a
+build that writes nothing giving the tree of the commit without the recipe, the
+commit's `.gitattributes` applied whatever the worktree holds, from a
+subdirectory and a linked worktree too, the refusals, recipes that must not run,
+git's variables kept from the build, no scratch left, and `dist_has_build` and
+`dist_run_build` through an `if`), `check-refs-{syntax,scan,shipped}-test.sh`
+(`check-refs.sh`: what a reference is, which files are read and exempt, `plans/`
+always skipped, and the shipped check), `check-refs-build-test.sh`
+(`check-refs.sh` with a `build` recipe: a listed path only the build creates,
+listed files read and targeted as the build left them, unlisted ones as the
+working tree has them, a failing build, no build for `--shipped` or a private
+recipe, no scratch left, and a real pre-commit hook in a repo with a submodule,
+under `git commit` and `-a`), `check-size-{scope,exempt,report}-test.sh`
+(`check-size.sh`: which files are counted (including `linguist-generated`
+files), the `size.exempt` refusals, and the report, caps and counts),
+`check-modes-test.sh` (`check-modes.sh`, run from a copy in a fixture
+`plugin-dev/`: a `#!` file at 644 is refused with `mode-lost`, the hint's chmod
+clears it, which files are read, and the sign-off count),
+`check-frontmatter-{block,fields,scope,interpreter}-test.sh`
 (`check-frontmatter.sh`, against fixture plugin repos and the venv's real
 PyYAML: the block refusals, the `description` and `name` refusals (a skill's
 `name` is its directory's, an agent's is required and need not match its file, a

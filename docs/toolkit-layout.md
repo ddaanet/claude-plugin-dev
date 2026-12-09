@@ -146,10 +146,9 @@ when a bullet and the tree disagree.
   `PreToolUse(Write|Edit|NotebookEdit)` and `dogfood.sh session-start` on
   `SessionStart`, each command quoting `"${CLAUDE_PLUGIN_ROOT}"`.
 - `plugin-dev/install.sh` — one-shot: vendors this toolkit into a consumer
-  plugin via `git subtree add`, wires the `release.just` import into the
-  consumer's `justfile`, and adds the version-guard hook and, beside it, the two
-  dogfood hooks (`dogfood.sh pre-tool` and `session-start`) to its
-  `.claude/settings.json`.
+  plugin via `git subtree add` and wires the `release.just` import into the
+  consumer's `justfile`. It leaves `.claude/settings.json` alone: the hooks ship
+  in `hooks/hooks.json`.
 - `plugin-dev/gates.just` — opt-in, never imported by `release.just`: a private
   `plugin_dev_gate_prolog` variable a consumer interpolates as the shebang of a
   gate recipe. It defines `sentinel-guard`, `check-sentinel`, `record-sentinel`

@@ -48,8 +48,8 @@ git diff --quiet --ignore-submodules=untracked HEAD -- "${dirt_specs[@]}" || ref
 git diff --quiet --ignore-submodules=untracked --cached HEAD -- "${dirt_specs[@]}" || refuse_dirty
 [ -d "$TOOLKIT_PREFIX" ] || { echo "error: $TOOLKIT_PREFIX/ not found — is the toolkit vendored here?" >&2; exit 1; }
 
-# A sandbox can deny writes under the prefix (install.sh adds a denyWrite entry
-# for it) while the directory still tests writable, so only a real create tells.
+# A sandbox can deny writes under the prefix (a denyWrite entry for it) while
+# the directory still tests writable, so only a real create tells.
 # Probed before anything is fetched: a refusal met mid-merge leaves the repo
 # half-updated.
 probe="$TOOLKIT_PREFIX/.update-write-probe.$$"

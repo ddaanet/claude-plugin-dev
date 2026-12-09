@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # End-to-end tests of install.sh, the initial `git subtree add` call site,
 # against real git repos in a temp dir: vendoring, ref refusal, no-ref
-# resolution, and the settings.json / justfile wiring. No network: the toolkit
-# and its "memory" submodule are local bare repos. The update-side call site
-# lives in update-plugin-dev-test.sh.
+# resolution, and the justfile import. No network: the toolkit and its "memory"
+# submodule are local bare repos. The update-side call site lives in
+# update-plugin-dev-test.sh.
 #
 # Scope: vendoring -- into a consumer that mounts its own memory submodule, the
-# refusal of a ref outside the dist lineage, no-ref resolution, and the settings
-# a fresh install writes. Its siblings install-settings-test.sh and
-# install-legacy-test.sh cover wiring into an existing settings.json and the
-# legacy-entry migration.
+# refusal of a ref outside the dist lineage, no-ref resolution, the repository
+# state refusals -- the justfile import into an existing justfile, a
+# .claude/settings.json left as it was, present or absent, and the next steps a
+# first install and a re-run each print.
 #
 # Usage: bash tests/install-vendor-test.sh   (run from repo root)
 set -euo pipefail
@@ -45,6 +45,14 @@ assert_contains() {
     # match, the writer can take SIGPIPE, and the pipeline reports failure.
     if ! grep -q -- "$2" <<<"$1"; then
         fail "$3: output did not contain '$2'"
+        printf '  --- output ---\n%s\n  --------------\n' "$1" >&2
+    fi
+}
+
+assert_not_contains() {
+    # $1=haystack $2=needle $3=label; the needle as in assert_contains.
+    if grep -q -- "$2" <<<"$1"; then
+        fail "$3: output contained '$2'"
         printf '  --- output ---\n%s\n  --------------\n' "$1" >&2
     fi
 }
@@ -222,32 +230,10 @@ printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$consumer/.claude-plug
 git -C "$consumer" add .claude-plugin/plugin.json
 git -C "$consumer" commit -qm "consumer: plugin manifest"
 
-if [ -e "$consumer/.claude/settings.json" ]; then fail "anchor: the no-ref fixture already has a settings.json"; fi
 run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
 assert_eq "$rc" "0" "no-ref install exit code"
 
-# The three commands, shared with the existing-settings scenario below.
-# Claude Code expands ${CLAUDE_PROJECT_DIR} at hook-fire time, so the commands
-# must land in settings.json with the variable literal, all three inside double
-# quotes so a project path with a space survives the hook shell. vg_cmd's
-# earlier unquoted spelling, legacy_cmd, is migrated by the installer, never
-# preserved: the scenarios on it come after the existing-settings one.
-# shellcheck disable=SC2016  # the ${...} is meant literal
-vg_cmd='bash "${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh"'
-# shellcheck disable=SC2016
-legacy_cmd='bash ${CLAUDE_PROJECT_DIR}/plugin-dev/version-guard.sh'
-# shellcheck disable=SC2016
-pretool_cmd='bash "${CLAUDE_PROJECT_DIR}/plugin-dev/dogfood.sh" pre-tool'
-# shellcheck disable=SC2016
-session_cmd='bash "${CLAUDE_PROJECT_DIR}/plugin-dev/dogfood.sh" session-start'
-# One matcher=command line per hook, sorted: the order entries land in is not
-# part of the contract, a missing, extra or mis-scoped hook is.
-fresh_json="$consumer/.claude/settings.json"
-assert_eq "$(jq -r '[.hooks.PreToolUse[]? | .matcher as $m | .hooks[]? | "\($m)=\(.command)"] | sort | join("\n")' "$fresh_json")" \
-    "Write|Edit=$vg_cmd
-Write|Edit|NotebookEdit=$pretool_cmd" "a fresh settings.json carries version-guard and the pre-tool hook under PreToolUse"
-assert_eq "$(jq -r '[.hooks.SessionStart[]? | (if has("matcher") then "matcher" else "none" end) + "=" + (.hooks[]? | .command)] | join("\n")' "$fresh_json")" \
-    "none=$session_cmd" "a fresh settings.json carries the session-start hook with no matcher"
+if [ -e "$consumer/.claude/settings.json" ]; then fail "install.sh created .claude/settings.json"; fi
 assert_contains "$out" "dist-v2" "no-ref install names the resolved tag"
 assert_eq "$(jq -r .version "$consumer/plugin-dev/.claude-plugin/plugin.json" 2>/dev/null)" "1.0.1" "no-ref install vendored the newest manifest version"
 
@@ -337,6 +323,54 @@ printf 'scratch\n' > "$consumer/vendor dir/untracked.txt"
 run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
 assert_eq "$rc" "0" "untracked-in-submodule install exit code"
 if [ ! -d "$consumer/plugin-dev" ]; then fail "install.sh did not vendor beside an untracked file in a submodule"; fi
+
+echo "=== install.sh: an existing justfile gains the import and settings.json is left as it was ==="
+new_sandbox
+mkdir -p "$consumer/.claude-plugin" "$consumer/.claude"
+printf '{"name": "stub-plugin", "version": "0.1.0"}\n' > "$consumer/.claude-plugin/plugin.json"
+# Hand-formatted, so a rewrite through any JSON tool shows as a byte change.
+printf '{\n\t"permissions": {"allow": ["Bash(ls:*)"]}\n}\n' > "$consumer/.claude/settings.json"
+cp "$consumer/.claude/settings.json" "$sandbox/settings.before"
+printf 'default:\n    @echo hi\n' > "$consumer/justfile"
+git -C "$consumer" add -A
+git -C "$consumer" commit -qm "consumer: manifest, settings, justfile"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh" dist-v1
+assert_eq "$rc" "0" "install over an existing justfile and settings.json: exit code"
+if ! cmp -s "$sandbox/settings.before" "$consumer/.claude/settings.json"; then
+    fail "install.sh changed .claude/settings.json"
+fi
+# `$(cat justfile)` strips every trailing newline, so the rewrite that prepends
+# the import line has to put one back.
+if [ -n "$(tail -c1 "$consumer/justfile")" ]; then
+    fail "install.sh dropped the justfile's trailing newline"
+fi
+assert_contains "$(cat "$consumer/justfile")" "@echo hi" "install.sh kept the justfile's own content"
+assert_contains "$out" "add claude-plugin-dev toolkit" "a first install prints the first-install steps"
+assert_contains "$out" "claude plugin install plugin-rig@ddaanet --scope project" \
+    "a first install prints the plugin install that enables the hooks"
+assert_not_contains "$out" "update claude-plugin-dev wiring" "a first install does not print the re-run commit"
+
+# plugin-dev/ is vendored now, so a re-run takes no ref.
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
+assert_eq "$rc" "0" "a re-run is a no-op: exit code"
+assert_contains "$out" "already installed, nothing to do" "a re-run is a no-op: report"
+
+# A re-run that restores a removed import does not vendor, so it cannot tell a
+# stopped first install from a finished one: the commit step, naming the one
+# file it wrote, and the manual for whatever setup is left.
+sed -i.bak '/^import .plugin-dev\/release.just.$/d' "$consumer/justfile"
+rm -f "$consumer/justfile.bak"
+run_in "$consumer" allow_file env TOOLKIT_URL="$toolkit" bash "$repo_root/plugin-dev/install.sh"
+assert_eq "$rc" "0" "a re-run restoring the import: exit code"
+assert_contains "$out" "justfile (added import)" "the justfile change is reported"
+assert_contains "$out" "update claude-plugin-dev wiring" "a re-run prints the commit step"
+assert_contains "$out" 'git add justfile$' "a re-run names the one file it changed"
+assert_contains "$out" 'plugin-dev/README\.md lists the steps\.$' \
+    "a re-run points at the manual for unfinished setup"
+assert_not_contains "$out" "add claude-plugin-dev toolkit" "a re-run does not print the setup steps"
+if ! cmp -s "$sandbox/settings.before" "$consumer/.claude/settings.json"; then
+    fail "a re-run changed .claude/settings.json"
+fi
 
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2

@@ -106,10 +106,9 @@ else here does.
 
 `install.sh` reads `$PWD` as the target plugin and aborts unless it finds
 `.claude-plugin/plugin.json` there. It vendors the toolkit under `plugin-dev/`,
-adds `import 'plugin-dev/release.just'` to the justfile (creating one if
-absent), and wires the version-guard hook and the two dogfood hooks into
-`.claude/settings.json`. It only ever adds — your justfile and settings keep
-their content. Re-running with everything already in place is a no-op.
+and adds `import 'plugin-dev/release.just'` to the justfile (creating one if
+absent). It only ever adds — your justfile keeps its content. Re-running with
+everything already in place is a no-op.
 
 Then define the two gates the recipes depend on:
 
@@ -139,21 +138,19 @@ git commit -m "add claude-plugin-dev toolkit"
 
 Then follow the manual's [Dogfooding](plugin-dev/README.md#dogfooding) →
 [Setup](plugin-dev/manual/dogfood.md#setup), which ends with a first
-`just dogfood`. The `SessionStart` hook the install wired warns on every session
-until the shim is on PATH, the sync refuses to run until git ignores the copy,
-and a launch before `just dogfood` has created it starts without the plugin and
-says so.
+`just dogfood`. The `SessionStart` hook warns on every session until the shim is
+on PATH, the sync refuses to run until git ignores the copy, and a launch before
+`just dogfood` has created it starts without the plugin and says so.
 
 ## Updating in a plugin
 
-Once `install.sh` has added its `denyWrite` entry, the sandbox denies writes
-into `plugin-dev/`, so run `just update-plugin-dev` at the `!` prompt of an
-agent session, or in your own shell, not through the agent's Bash tool;
-sandboxed, it refuses up front. Any other sandboxed command that writes under
-`plugin-dev/` is refused too: a `git checkout`, `git merge`, `git rebase` or
-`git stash pop` that crosses a commit changing the vendored toolkit fails
-partway and can leave a half-applied checkout, so run those at the `!` prompt or
-in your own shell as well.
+When the sandbox denies writes into `plugin-dev/`, run `just update-plugin-dev`
+at the `!` prompt of an agent session, or in your own shell, not through the
+agent's Bash tool; sandboxed, it refuses up front. Any other sandboxed command
+that writes under `plugin-dev/` is refused too: a `git checkout`, `git merge`,
+`git rebase` or `git stash pop` that crosses a commit changing the vendored
+toolkit fails partway and can leave a half-applied checkout, so run those at the
+`!` prompt or in your own shell as well.
 
 ```sh
 just update-plugin-dev                 # newest dist tag on the remote

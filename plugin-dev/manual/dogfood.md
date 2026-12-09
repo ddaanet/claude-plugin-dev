@@ -145,8 +145,8 @@ never syncs, so a launch is unaffected.
 
 #### Hooks
 
-`install.sh` wires two dogfood hooks into `.claude/settings.json`, beside the
-version-guard:
+The plugin-rig plugin registers two dogfood hooks, in `hooks/hooks.json`, beside
+the version-guard:
 
 - **Copy guard** — `PreToolUse` on `Write|Edit|NotebookEdit`. Refuses an edit
   into `dist/plugin/`, a spelling through a symlink included, and gives the
