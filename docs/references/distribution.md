@@ -158,12 +158,14 @@ which `.claude-plugin/plugin.json` and `hooks/hooks.json` make the `plugin-rig`
 plugin, so each `dist-vX.Y.Z` tag is both the vendored subtree and the plugin. A
 consumer enables it with
 `claude plugin install plugin-rig@ddaanet --scope project`, which Claude Code
-records in the consumer's `.claude/settings.json`; `install.sh` prints that
-command among its first-install steps and never writes the file. Project scope,
-because the hooks act only in a repo that vendors the toolkit: enabled only
-there, they need no check past the root manifest. The marketplace entry the
-command resolves is the one `just release` maintains, from the 0.21.0 release
-on.
+records in the consumer's `.claude/settings.json`, once the `ddaanet`
+marketplace is registered on the machine with
+`claude plugin marketplace add ddaanet/plugins`; `install.sh` prints both
+commands among its first-install steps, the registration before the install, and
+never writes the file. Project scope, because the hooks act only in a repo that
+vendors the toolkit: enabled only there, they need no check past the root
+manifest. The marketplace entry the command resolves is the one `just release`
+maintains, from the 0.21.0 release on.
 
 The alternative, `install.sh` writing three hook entries into each consumer's
 settings, makes the hooks a per-repo artifact: a changed hook command reaches a

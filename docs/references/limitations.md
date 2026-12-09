@@ -33,12 +33,14 @@ Fully offline development of consumers works, but updates need network.
 ## The hooks fire only in a consumer that installed the `plugin-rig` plugin
 
 A consumer that vendored the toolkit but never ran
-`claude plugin install plugin-rig@ddaanet --scope project` has no version-guard,
-copy guard or `SessionStart` check, and nothing reports their absence: the check
-that would is one of them. `install.sh` prints the command among its
-first-install steps rather than running it, so `.claude/settings.json` is only
-ever written by Claude Code. The command resolves once the 0.21.0 release has
-published the plugin's marketplace entry.
+`claude plugin install plugin-rig@ddaanet --scope project`, with the `ddaanet`
+marketplace registered first by `claude plugin marketplace add ddaanet/plugins`,
+has no version-guard, copy guard or `SessionStart` check, and nothing reports
+their absence: the check that would is one of them. `install.sh` prints both
+commands among its first-install steps, the registration before the install,
+rather than running them, so `.claude/settings.json` is only ever written by
+Claude Code. The command resolves once the 0.21.0 release has published the
+plugin's marketplace entry.
 
 ## Toolkit updates may require a consumer justfile edit
 
