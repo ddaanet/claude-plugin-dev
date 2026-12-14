@@ -153,6 +153,22 @@ assert_eq "$rc" "1" "check-version nameless-manifest exit code"
 grep -q "has no .name" <<<"$out" \
     || fail "check-version did not report the missing .name"
 
+# With PLUGIN_DEV_PLUGIN_ROOT set, the default manifest is the one under that
+# subdirectory of the repo root, not the repo root's own.
+echo "=== check-version (default manifest follows PLUGIN_DEV_PLUGIN_ROOT) ==="
+sub_repo="$proj/subrepo"
+mkdir -p "$sub_repo/plugin-dev" "$sub_repo/sub/.claude-plugin"
+cp plugin-dev/check-version.sh plugin-dev/plugin-root.sh "$sub_repo/plugin-dev/"
+cp "$proj/.claude-plugin/plugin.json" "$sub_repo/sub/.claude-plugin/plugin.json"
+jq -n '{plugins: [{name: "fixture", version: "1.2.3"}]}' > "$market"
+set +e
+out="$(PLUGIN_DEV_PLUGIN_ROOT=sub bash "$sub_repo/plugin-dev/check-version.sh" "" "$market" 2>&1)"
+rc=$?
+set -e
+assert_eq "$rc" "0" "check-version subdirectory-default exit code"
+grep -q "in sync (1.2.3)" <<<"$out" \
+    || fail "check-version did not read the manifest under PLUGIN_DEV_PLUGIN_ROOT"
+
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
     exit 1

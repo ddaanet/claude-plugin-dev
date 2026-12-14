@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR  # follow the sourced sibling (needs -x)
 set -euo pipefail
 
 # Fail when a consumer plugin's version drifts from the version recorded
@@ -11,16 +12,20 @@ set -euo pipefail
 # installed version.
 #
 # Usage: check-version.sh [PLUGIN_JSON] [MARKETPLACE_JSON]
-# PLUGIN_JSON defaults to ../.claude-plugin/plugin.json relative to this
-# script (i.e. the consumer plugin vendoring this toolkit at plugin-dev/).
+# PLUGIN_JSON defaults to .claude-plugin/plugin.json under the plugin's
+# directory: the repo root above this script (the consumer plugin vendoring this
+# toolkit at plugin-dev/), or $PLUGIN_DEV_PLUGIN_ROOT beneath it when set.
 # MARKETPLACE_JSON defaults to $MARKETPLACE_DIR/.claude-plugin/marketplace.json.
 # Run via `just check-version` (see release.just).
 
 unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) captures below
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-plugin_root="$(cd "$here/.." && pwd)"
+repo_root="$(cd "$here/.." && pwd)"
+# shellcheck source=plugin-root.sh
+source "$here/plugin-root.sh"
+plugin_root_sub
 
-plugin_json="${1:-$plugin_root/.claude-plugin/plugin.json}"
+plugin_json="${1:-$repo_root${sub:+/$sub}/.claude-plugin/plugin.json}"
 
 if [ -n "${2:-}" ]; then
   marketplace_json="$2"
