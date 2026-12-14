@@ -97,7 +97,11 @@ holds every shipped path.
 The shipped set is read through `dist.sh paths`, the parser the release and the
 dogfood copy already use; a malformed list is refused in `dist.sh`'s own words.
 `--shipped <path>...` replaces the set, for a repo whose shipped tree is not
-described by a `dist.include`: this repo passes `--shipped plugin-dev`.
+described by a `dist.include`: this repo passes `--shipped plugin-dev`. With
+`PLUGIN_DEV_PLUGIN_ROOT` set, the `dist.include` paths are relative to the
+plugin's directory and the check prefixes that directory onto them, since
+references resolve from the repo root; `--shipped` paths are always relative to
+the repo root, so they carry the directory themselves.
 
 At release, `dist.sh tree` runs `check-refs.sh --tree` on the tree it built.
 There every file is shipped, so the check reduces to "resolves inside the tree",
