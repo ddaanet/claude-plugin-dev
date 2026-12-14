@@ -188,16 +188,13 @@ ref" for the reasoning.
 - Don't add a `.claude-plugin/plugin.json` at the repo root. The repo is not a
   plugin; the shipped tree is: `plugin-dev/.claude-plugin/plugin.json` makes
   `plugin-dev/` the `plugin-rig` plugin, and its `version` is the toolkit's.
-- Don't run `release.just`'s `update-plugin-dev`, `dogfood` or `check-version`
-  from this repo. Imported with the rest, they cannot be shadowed; run here in a
-  throwaway clone, each refuses and changes nothing. `update-plugin-dev` probes
-  a write into `plugin-dev/` and fetches the dist tag, then `git subtree pull`
-  refuses: "can't squash-merge: 'plugin-dev' was never added". `dogfood` refuses
-  while `dist/plugin/` is not git-ignored; with it ignored it would sync
-  `plugin-dev/`'s listed paths into `dist/plugin/`. `check-version` defaults its
-  manifest to the vendored layout, the repo root's `.claude-plugin/plugin.json`,
-  which this repo has none of, and fails in `jq`; `release` passes it the right
-  one.
+- Don't run `release.just`'s `update-plugin-dev` or `dogfood` from this repo.
+  Imported with the rest, they cannot be shadowed; run here in a throwaway
+  clone, each refuses and changes nothing. `update-plugin-dev` probes a write
+  into `plugin-dev/` and fetches the dist tag, then `git subtree pull` refuses:
+  "can't squash-merge: 'plugin-dev' was never added". `dogfood` refuses while
+  `dist/plugin/` is not git-ignored; with it ignored it would sync
+  `plugin-dev/`'s listed paths into `dist/plugin/`.
 - Don't add hybrid Python+plugin support to `release.just`. Repos like `edify`
   are deliberately out of scope; their release shape is different enough that
   wrapping them would obscure the main path. See docs/design.md "Limitations".
