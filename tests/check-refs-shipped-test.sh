@@ -233,6 +233,20 @@ run_check --tree "$tree"
 assert_eq "$rc" "1" "--tree, above the root: exit code"
 assert_contains "$err" "README.md:1: ../elsewhere.md — leaves the repository" "--tree, above the root: named"
 
+echo "=== PLUGIN_DEV_PLUGIN_ROOT: dist.include paths are read under the plugin's directory ==="
+mk_repo
+put plugin/.claude-plugin/plugin.json '{"name":"fixture","version":"1.0.0"}'
+put plugin/skills/demo/SKILL.md '# demo' '' '[tool](../../tool.md)'
+put plugin/tool.md '# tool'
+put README.md '# root' '' '[skill](plugin/skills/demo/SKILL.md)'
+put dist.include .claude-plugin skills tool.md
+rc=0
+(cd "$repo" && PLUGIN_DEV_PLUGIN_ROOT=plugin bash "$check" >"$sandbox/stdout" 2>"$sandbox/stderr") || rc=$?
+out="$(cat "$sandbox/stdout")"
+err="$(cat "$sandbox/stderr")"
+expect_pass "subdirectory plugin: the root README is not shipped"
+assert_contains "$out" "1 references from 2 shipped files" "subdirectory plugin: only the plugin's own files are shipped"
+
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
     exit 1

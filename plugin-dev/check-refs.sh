@@ -117,8 +117,13 @@ check_disk() {
         fi
         bash "$here/dist.sh" paths "$root" ${copy:+"$copy"} > "$tmp/shipped" || rc=$?
         [ "$rc" -eq 0 ] || exit 1   # dist.sh has said why, on stderr
+        # The listed paths are relative to the plugin's directory; the
+        # references are matched from the repo root.
+        # shellcheck source=plugin-root.sh
+        source "$here/plugin-root.sh"
+        plugin_root_sub
         while IFS= read -r -d '' f; do
-            shipped+=("$f")
+            shipped+=("${sub:+$sub/}$f")
         done < "$tmp/shipped"
         have_shipped=1
     fi
