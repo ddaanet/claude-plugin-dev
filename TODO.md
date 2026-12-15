@@ -1,12 +1,3 @@
-## Open decisions
-
-- Does an `AGENTS.md` line addressed to Vibe ("If you are Mistral Vibe, run the
-  runner") stay inert for Codex and agy, which also read `AGENTS.md`? Vibe loads
-  no project file but `AGENTS.md` (checked in `vibe/core/system_prompt.py`), so
-  no Vibe-only file exists; the plan's constraint forbids the line reaching a
-  harness with native SessionStart. Unchecked for Codex and agy; check before
-  fixing the wording.
-
 ## Remaining
 
 - Write the runner's implementation plan from

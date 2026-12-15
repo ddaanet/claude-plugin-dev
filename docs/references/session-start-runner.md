@@ -56,18 +56,26 @@ result, so a run that did not happen shows as no greeting.
   will be ignored and no `hello` exists. The untrusted case is visible in the
   session, and nothing here edits the trust file.
 - **No skill for a harness with a native `SessionStart`.** Codex and agy read
-  `AGENTS.md` and have the hook; the skill sits in a directory they do not scan,
-  and no line may reach them.
+  `AGENTS.md` and have the hook; the skill sits in a directory they do not scan.
+  The `AGENTS.md` line does reach them, and addresses Vibe alone.
 
 ## The `AGENTS.md` fallback
 
 A session that opens on a task never types `/hello`; an `AGENTS.md` line is the
 fallback, and the only route in an untrusted repo.
 
-**Open.** Vibe loads no project file but `AGENTS.md`, so no Vibe-only file
-exists, and the line must name its harness ("If you are Mistral Vibe, run the
-runner"). Whether Codex and agy leave such a line inert is unchecked; the
-wording is not fixed until they are.
+Vibe loads no project file but `AGENTS.md` (`vibe/core/system_prompt.py`), so no
+Vibe-only file exists and the line names its harness:
+
+> If you are Mistral Vibe, run `<runner>` at the start of the session. Every
+> other agent ignores this line.
+
+Codex and agy read the file and leave the line alone. Run headless beside an
+unconditional instruction, with a task unrelated to either, Codex CLI 0.163.0
+(`gpt-6-luna`) and agy 1.5.31 ran the unconditional one and not the addressed
+one, and Vibe 3.0.1 ran both, three runs each. That is a sample of model
+behaviour, not a guarantee: a harness that did follow the line would run the
+runner a second time, which the idempotent entries absorb.
 
 ## The version stamp
 
