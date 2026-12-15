@@ -129,6 +129,20 @@ the justfile and the build stay at the repo root. A directory with no manifest
 refuses the sync. Other nested layouts, such as edify's `plugin/`, stay out of
 scope for the release flow.
 
+The hook modes find the directory from the root justfile, with
+`just --dump --dump-format json` run in the project root, not from the
+environment. A hook runs under Claude Code, whose environment the justfile's
+export never reaches, and a second copy of the value in `.envrc` can go stale
+without a word and reaches a session only through direnv; the justfile is the
+one source, and `just` is the parser of its own grammar, where a `sed` over the
+line would miss an import or a quoting form. The dump parses and evaluates
+nothing, and the hook accepts only a string literal: `just --evaluate` would run
+a backtick assigned to the variable, from a hook that fires in every project a
+session opens, so a computed value reads as unset. The call costs about 20 ms on
+each `pre-tool` run, since a project with no plugin must still exit before its
+payload is read. Without `just`, `jq`, a justfile or the variable, the hooks
+keep the root layout.
+
 ## Sync only on `just dogfood`
 
 The copy is synced at one moment: `just dogfood`. Nothing else promotes it — not

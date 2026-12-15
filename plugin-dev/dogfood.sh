@@ -6,9 +6,11 @@
 # plugin, whose location names no project, so they find <root> from
 # CLAUDE_PROJECT_DIR, or the cwd when it is unset (project_dir), and exit 0 in
 # silence when the plugin root holds no .claude-plugin/plugin.json: that is no
-# plugin they act in. The plugin root is <root>, or <root>/$PLUGIN_DEV_PLUGIN_ROOT
-# when that is set, which the hooks read from Claude Code's environment, so a
-# subdirectory-plugin repo exports it from its .envrc as well as its justfile. Never from a hook payload's cwd, which drifts with the session.
+# plugin they act in. The plugin root is <root>, or <root>/<dir> when the root
+# justfile assigns PLUGIN_DEV_PLUGIN_ROOT the string literal <dir>: the hooks
+# read it there (plugin_dir), since the justfile's export never reaches a hook's
+# environment.
+# Never from a hook payload's cwd, which drifts with the session.
 #
 #   sync           mirror the plugin tree into <root>/dist/plugin/
 #   pre-tool       PreToolUse hook: read the payload on stdin, deny an edit
@@ -91,8 +93,8 @@ pre_tool() {
     local root plugin path physical rel copy="dist/plugin" ctx
     root="$(project_dir && printf x)"
     root="${root%x}"
-    plugin_root_sub
-    plugin="$root${sub:+/$sub}"
+    plugin="$(plugin_dir "$root" && printf x)"
+    plugin="${plugin%x}"
     [[ -f "$plugin/.claude-plugin/plugin.json" ]] || exit 0
     command -v jq >/dev/null || exit 0
     # NotebookEdit names its target notebook_path, not file_path. Each x shields
@@ -158,8 +160,8 @@ session_start() {
     local root plugin copy rest entry named=0 no_copy
     root="$(project_dir && printf x)"
     root="${root%x}"
-    plugin_root_sub
-    plugin="$root${sub:+/$sub}"
+    plugin="$(plugin_dir "$root" && printf x)"
+    plugin="${plugin%x}"
     [[ -f "$plugin/.claude-plugin/plugin.json" ]] || exit 0
     if ! command -v jq >/dev/null; then
         printf '%s\n' '{"systemMessage":"\u001b[0mdogfood: jq is not on PATH, so the copy guard and this check are off until it is installed"}'
@@ -261,6 +263,24 @@ root_dir() {
     local here
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" &&
         (cd -P -- "${here%?x}/.." && printf '%s' "$PWD")
+}
+
+# plugin_dir <root>: the plugin's directory, printed with no trailing newline:
+# <root>, or <root>/<dir> when the justfile found from <root> assigns
+# PLUGIN_DEV_PLUGIN_ROOT the string literal <dir>. just parses its own file
+# (--dump --dump-format json) and jq takes the assignment, only when its value
+# is a plain string: nothing is evaluated, so a backtick or a function call in
+# the justfile of a project just opened never runs from a hook, and such a value
+# reads as unset. A missing just or jq, no justfile or no such variable gives
+# the empty value and so <root>. The value goes through plugin_root_sub, the one
+# reading of it. Runs inside $(), where errexit is off, so each step is chained.
+plugin_dir() {
+    local PLUGIN_DEV_PLUGIN_ROOT sub
+    PLUGIN_DEV_PLUGIN_ROOT="$(cd -- "$1" && just --dump --dump-format json 2>/dev/null |
+        jq -r '.assignments.PLUGIN_DEV_PLUGIN_ROOT.value | strings' 2>/dev/null)" ||
+        PLUGIN_DEV_PLUGIN_ROOT=""
+    plugin_root_sub
+    printf '%s' "$1${sub:+/$sub}"
 }
 
 # project_dir: the physical spelling of CLAUDE_PROJECT_DIR, or of the cwd when

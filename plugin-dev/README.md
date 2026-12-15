@@ -243,7 +243,9 @@ commit.
 (default `.`). The release, the `dist` tree and the dogfood copy then read
 `.claude-plugin/plugin.json` and the `dist.include` paths under it; the root
 files `dist.include`, `release.manifests` and the justfile stay put. Export it
-from the justfile.
+from the justfile: `just` is the one place it is set, and the dogfood hooks read
+it there with `just --dump`. Keep it a string literal in the root justfile: a
+computed value is not read.
 
 ## Extra manifests
 

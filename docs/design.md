@@ -287,7 +287,7 @@ present tense.
 - The copy is the whole repo tree minus what git ignores, every `.git` and
   itself, or only the `dist.include` paths when the plugin has one.
 - The plugin root is the repo root, or the directory `PLUGIN_DEV_PLUGIN_ROOT`
-  names.
+  names; the hook modes read it from the root justfile, never the environment.
 - The copy syncs only on `just dogfood`.
 - A launch with no copy exports the copy's path anyway.
 - `dogfood.sh` carries `sync`, rooted at the script's own location, and

@@ -19,8 +19,6 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars)
 
 unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) capture below
-# The justfile exports this under precommit; these fixtures use the root layout.
-unset PLUGIN_DEV_PLUGIN_ROOT
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
