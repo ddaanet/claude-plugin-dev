@@ -129,6 +129,15 @@ the justfile and the build stay at the repo root. A directory with no manifest
 refuses the sync. Other nested layouts, such as edify's `plugin/`, stay out of
 scope for the release flow.
 
+The hook modes read the same variable, through the same `plugin_root_sub`, to
+find the manifest they gate on and the source they name. They run under Claude
+Code, whose environment the justfile's export never reaches, so a
+subdirectory-plugin repo exports it from `.envrc` as well, which the direnv
+launch of the dogfood session loads. Discovering the directory instead, by
+scanning for a nested manifest, is ambiguous in a repo holding several plugins
+and gives a second answer that can disagree with the sync's. Unset, the hooks
+keep the root layout and stay silent in a repo with no root manifest.
+
 ## Sync only on `just dogfood`
 
 The copy is synced at one moment: `just dogfood`. Nothing else promotes it — not

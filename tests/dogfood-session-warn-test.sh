@@ -18,6 +18,8 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars)
 
 unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) capture below
+# The justfile exports this under precommit; these fixtures use the root layout.
+unset PLUGIN_DEV_PLUGIN_ROOT
 # A parent Claude Code session exports this. The session-start tests set it per
 # run or rely on its absence, whichever session launched the suite.
 unset CLAUDE_CODE_PLUGIN_DIRS
@@ -67,6 +69,7 @@ make_consumer() {
     # hook from its cache: its location names $sandbox/cache, not the consumer.
     mkdir -p "$sandbox/cache/plugin-rig"
     cp "$repo_root/plugin-dev/dogfood.sh" "$sandbox/cache/plugin-rig/dogfood.sh"
+    cp "$repo_root/plugin-dev/plugin-root.sh" "$sandbox/cache/plugin-rig/plugin-root.sh"
     commit_all
 }
 

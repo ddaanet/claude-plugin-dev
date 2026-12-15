@@ -243,7 +243,9 @@ commit.
 (default `.`). The release, the `dist` tree and the dogfood copy then read
 `.claude-plugin/plugin.json` and the `dist.include` paths under it; the root
 files `dist.include`, `release.manifests` and the justfile stay put. Export it
-from the justfile.
+from the justfile, and from `.envrc` too: the dogfood hooks read it from Claude
+Code's environment, which the justfile's export does not reach, and without it
+they find no manifest at the root and stay silent.
 
 ## Extra manifests
 

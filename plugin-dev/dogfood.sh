@@ -5,8 +5,10 @@
 # script's own location (root_dir). The hook modes run from the plugin-rig
 # plugin, whose location names no project, so they find <root> from
 # CLAUDE_PROJECT_DIR, or the cwd when it is unset (project_dir), and exit 0 in
-# silence when <root> holds no .claude-plugin/plugin.json: that is no plugin
-# they act in. Never from a hook payload's cwd, which drifts with the session.
+# silence when the plugin root holds no .claude-plugin/plugin.json: that is no
+# plugin they act in. The plugin root is <root>, or <root>/$PLUGIN_DEV_PLUGIN_ROOT
+# when that is set, which the hooks read from Claude Code's environment, so a
+# subdirectory-plugin repo exports it from its .envrc as well as its justfile. Never from a hook payload's cwd, which drifts with the session.
 #
 #   sync           mirror the plugin tree into <root>/dist/plugin/
 #   pre-tool       PreToolUse hook: read the payload on stdin, deny an edit
@@ -25,8 +27,8 @@ unset CDPATH # else a relative cd searches it and prints its target
 main() {
     case "${1:-}" in
         sync) source_sync; sync_copy ;;
-        pre-tool) pre_tool ;;
-        session-start) session_start ;;
+        pre-tool) source_plugin_root; pre_tool ;;
+        session-start) source_plugin_root; session_start ;;
         *) usage ;;
     esac
 }
@@ -38,6 +40,14 @@ source_sync() {
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" || exit 1
     # shellcheck source=dogfood-sync.sh
     source "${here%?x}/dogfood-sync.sh"
+    source_plugin_root
+}
+
+# source_plugin_root: load plugin-root.sh from beside this script, the one
+# reading of PLUGIN_DEV_PLUGIN_ROOT, shared by all three modes.
+source_plugin_root() {
+    local here
+    here="$(dirname "${BASH_SOURCE[0]}" && printf x)" || exit 1
     # shellcheck source=plugin-root.sh
     source "${here%?x}/plugin-root.sh"
 }
@@ -68,9 +78,9 @@ usage() {
 # 2 on a usage or system error, and exit 2 from a PreToolUse hook blocks the
 # tool call. With no jq on PATH the guard stands down in silence rather than
 # fail every edit of the session; the session-start warning is where a missing
-# jq is reported. <root>/<rel> is no editable source when git ignores it in
-# <root>, or when the file is in the copy and not in <root>: the plugin's build
-# recipe generates it, or its source was removed since the copy was made. The
+# jq is reported. <plugin root>/<rel> is no editable source when git ignores it
+# in the plugin root, or when the file is in the copy and not in it: the
+# plugin's build recipe generates it, or its source was removed since the copy was made. The
 # additionalContext then says so, names no source and no command, and points the
 # edit at what the recipe generates the file from. Every other denial, a Write
 # of a new file in neither tree included, keeps the source text. The ignore
@@ -78,10 +88,12 @@ usage() {
 # reading as pathspec magic; a tracked file is never ignored, and a git error
 # counts as not ignored.
 pre_tool() {
-    local root path physical rel copy="dist/plugin" ctx
+    local root plugin path physical rel copy="dist/plugin" ctx
     root="$(project_dir && printf x)"
     root="${root%x}"
-    [[ -f "$root/.claude-plugin/plugin.json" ]] || exit 0
+    plugin_root_sub
+    plugin="$root${sub:+/$sub}"
+    [[ -f "$plugin/.claude-plugin/plugin.json" ]] || exit 0
     command -v jq >/dev/null || exit 0
     # NotebookEdit names its target notebook_path, not file_path. Each x shields
     # a trailing newline in the path from its capture's strip.
@@ -101,12 +113,12 @@ pre_tool() {
     esac
     rel="${physical#"$root/$copy/"}"
     ctx="source"
-    if git -C "$root" check-ignore -q -- "./$rel" 2>/dev/null; then
+    if git -C "$plugin" check-ignore -q -- "./$rel" 2>/dev/null; then
         ctx="generated"
-    elif [[ -e "$physical" && ! -e "$root/$rel" && ! -L "$root/$rel" ]]; then
+    elif [[ -e "$physical" && ! -e "$plugin/$rel" && ! -L "$plugin/$rel" ]]; then
         ctx="generated"
     fi
-    jq -nc --arg path "$path" --arg src "$root/$rel" --arg copy "$copy" --arg ctx "$ctx" '{
+    jq -nc --arg path "$path" --arg src "$plugin/$rel" --arg copy "$copy" --arg ctx "$ctx" '{
         hookSpecificOutput: {
             hookEventName: "PreToolUse",
             permissionDecision: "deny",
@@ -143,10 +155,12 @@ pre_tool() {
 # check is skipped and a static systemMessage says so; it stays off the agent's
 # channel, since only the human can install jq.
 session_start() {
-    local root copy rest entry named=0 no_copy
+    local root plugin copy rest entry named=0 no_copy
     root="$(project_dir && printf x)"
     root="${root%x}"
-    [[ -f "$root/.claude-plugin/plugin.json" ]] || exit 0
+    plugin_root_sub
+    plugin="$root${sub:+/$sub}"
+    [[ -f "$plugin/.claude-plugin/plugin.json" ]] || exit 0
     if ! command -v jq >/dev/null; then
         printf '%s\n' '{"systemMessage":"\u001b[0mdogfood: jq is not on PATH, so the copy guard and this check are off until it is installed"}'
         exit 0

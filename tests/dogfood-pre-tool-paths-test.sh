@@ -19,6 +19,8 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars)
 
 unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) capture below
+# The justfile exports this under precommit; these fixtures use the root layout.
+unset PLUGIN_DEV_PLUGIN_ROOT
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
@@ -83,6 +85,7 @@ make_consumer() {
     # hook from its cache: its location names $sandbox/cache, not the consumer.
     mkdir -p "$sandbox/cache/plugin-rig"
     cp "$repo_root/plugin-dev/dogfood.sh" "$sandbox/cache/plugin-rig/dogfood.sh"
+    cp "$repo_root/plugin-dev/plugin-root.sh" "$sandbox/cache/plugin-rig/plugin-root.sh"
     commit_all
 }
 

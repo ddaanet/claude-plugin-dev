@@ -103,5 +103,7 @@ or a root-only listed path refused), `dogfood-pre-tool-{paths,jq}-test.sh` and
 `dogfood-session-{start,warn}-test.sh`, which run the hook modes from a copy
 outside the fixture with the cwd elsewhere and `CLAUDE_PROJECT_DIR` naming it,
 and cover the fallback to the cwd and the silence in a project with no manifest,
-`jq` missing or not) and `dogfood-launcher-{exec,path,bin}-test.sh` (the
-`bin/claude` shim).
+`jq` missing or not), `dogfood-hooks-plugin-root-test.sh` (the same hook modes
+with `PLUGIN_DEV_PLUGIN_ROOT` set: the manifest gate and the source path under
+the subdirectory, silence when it is unset) and
+`dogfood-launcher-{exec,path,bin}-test.sh` (the `bin/claude` shim).
