@@ -59,13 +59,24 @@ Read from the Vibe 3.0.1 source (`uv tool` install), 2026-12-15; none run live.
   sandboxed session reads project skills only from `.vibe/skills`, not
   `.agents/skills` (`_READ_PROJECT_SOURCES`): put `hello` under `.vibe/skills`.
 
+## Run live
+
+Vibe 3.0.1 headless (`vibe --trust --auto-approve -p "/<name>"`) in a scratch
+git repo, 2026-12-15, each skill writing a marker file.
+
+- `/hello` from `.vibe/skills/hello` and `/hello2` from `.agents/skills/hello2`
+  both ran: the slash form expands a project skill, markers written.
+- Without `--trust` neither ran; Vibe prints "not trusted; project configuration
+  (.agents/, .vibe/) will be ignored", so the untrusted case is visible in the
+  session, and the run left `trusted_folders.toml` unchanged.
+- Not run: the interactive terminal UI. Headless proves the expansion, not the
+  TUI's slash menu.
+
 ## To check before designing
 
-- Live, in a trusted scratch repo: `/hello` typed in the terminal UI runs a
-  `.vibe/skills/hello` skill.
-- What a host's sandbox lets entries write, if any consumer runs one.
+- What a host's sandbox lets entries write, only if a consumer runs one.
 
 ## Next
 
-Take decisions late: settle the three checks above, then write the design as a
+Take decisions late: settle the check above, then write the design as a
 `docs/references/` node and the hub line, and the tasks as contracts.
