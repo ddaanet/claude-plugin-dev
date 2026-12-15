@@ -69,8 +69,9 @@ git repo, 2026-12-15, each skill writing a marker file.
 - Without `--trust` neither ran; Vibe prints "not trusted; project configuration
   (.agents/, .vibe/) will be ignored", so the untrusted case is visible in the
   session, and the run left `trusted_folders.toml` unchanged.
-- Not run: the interactive terminal UI. Headless proves the expansion, not the
-  TUI's slash menu.
+- The interactive terminal UI, driven through tmux: typing `/hel` lists `/hello`
+  with its description in the slash menu, and `/hello` ran the skill and wrote
+  its marker. The UI printed "Loaded 1 skill, ran 1 command".
 
 ## To check before designing
 
