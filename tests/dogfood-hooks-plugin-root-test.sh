@@ -128,6 +128,20 @@ set_justfile ""
 run_hook session-start plugin-dev
 assert_eq "$out" "" "session-start, no justfile: silent"
 
+set_justfile 'export PLUGIN_DEV_PLUGIN_ROOT := "nowhere"'
+run_hook session-start
+assert_eq "$rc" 0 "session-start, justfile names no manifest: exit status"
+assert_contains "$(jq -r .systemMessage <<<"$out")" \
+    "PLUGIN_DEV_PLUGIN_ROOT names $consumer/nowhere, which holds no .claude-plugin/plugin.json" \
+    "session-start, justfile names no manifest: the human is told"
+
+# Only the project's own justfile is read: a parent's definition is ignored.
+set_justfile ""
+printf 'export PLUGIN_DEV_PLUGIN_ROOT := "plugin-dev"\n' > "$sandbox/justfile"
+run_hook session-start
+assert_eq "$out" "" "session-start, only a parent justfile defines the variable: silent"
+rm -f "$sandbox/justfile"
+
 if [[ $failures -ne 0 ]]; then
     printf '%d failure(s)\n' "$failures" >&2
     exit 1

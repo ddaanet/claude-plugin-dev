@@ -162,7 +162,13 @@ session_start() {
     root="${root%x}"
     plugin="$(plugin_dir "$root" && printf x)"
     plugin="${plugin%x}"
-    [[ -f "$plugin/.claude-plugin/plugin.json" ]] || exit 0
+    if [[ ! -f "$plugin/.claude-plugin/plugin.json" ]]; then
+        # plugin_dir names a subdirectory only through a justfile variable that
+        # jq read, so jq is on PATH here.
+        [[ "$plugin" == "$root" ]] || jq -nc --arg dir "$plugin" \
+            '{systemMessage: ("\u001b[0mdogfood: PLUGIN_DEV_PLUGIN_ROOT names " + $dir + ", which holds no .claude-plugin/plugin.json, so the copy guard and this check are off")}'
+        exit 0
+    fi
     if ! command -v jq >/dev/null; then
         printf '%s\n' '{"systemMessage":"\u001b[0mdogfood: jq is not on PATH, so the copy guard and this check are off until it is installed"}'
         exit 0
@@ -266,7 +272,7 @@ root_dir() {
 }
 
 # plugin_dir <root>: the plugin's directory, printed with no trailing newline:
-# <root>, or <root>/<dir> when the justfile found from <root> assigns
+# <root>, or <root>/<dir> when the justfile in <root>, no parent's, assigns
 # PLUGIN_DEV_PLUGIN_ROOT the string literal <dir>. just parses its own file
 # (--dump --dump-format json) and jq takes the assignment, only when its value
 # is a plain string: nothing is evaluated, so a backtick or a function call in
@@ -276,7 +282,7 @@ root_dir() {
 # reading of it. Runs inside $(), where errexit is off, so each step is chained.
 plugin_dir() {
     local PLUGIN_DEV_PLUGIN_ROOT sub
-    PLUGIN_DEV_PLUGIN_ROOT="$(cd -- "$1" && just --dump --dump-format json 2>/dev/null |
+    PLUGIN_DEV_PLUGIN_ROOT="$(just --justfile "$1/justfile" --dump --dump-format json 2>/dev/null |
         jq -r '.assignments.PLUGIN_DEV_PLUGIN_ROOT.value | strings' 2>/dev/null)" ||
         PLUGIN_DEV_PLUGIN_ROOT=""
     plugin_root_sub
