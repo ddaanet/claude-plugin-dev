@@ -29,10 +29,10 @@ turn per plugin, and the agent can skip it with nothing noticing.
 
 ## Constraint
 
-No `hello` skill for any harness with a native SessionStart. Neither the skill
-nor the `AGENTS.md` line may reach one: Codex and agy read `AGENTS.md` and have
-SessionStart. The line names the harness it applies to or lives in a file only
-that harness reads, and the skill sits in a directory the others do not scan.
+No `hello` skill for any harness with a native SessionStart, and nothing that
+applies to one: Codex and agy read `AGENTS.md` and have SessionStart. The skill
+sits in a directory the others do not scan. The `AGENTS.md` line names the
+harness it applies to or lives in a file only that harness reads.
 
 ## Known gap, left open
 
@@ -73,11 +73,8 @@ git repo, 2026-12-15, each skill writing a marker file.
   with its description in the slash menu, and `/hello` ran the skill and wrote
   its marker. The UI printed "Loaded 1 skill, ran 1 command".
 
-## To check before designing
-
-- What a host's sandbox lets entries write, only if a consumer runs one.
-
 ## Next
 
-Take decisions late: settle the check above, then write the design as a
-`docs/references/` node and the hub line, and the tasks as contracts.
+The design is in `docs/references/session-start-runner.md`. The implementation
+plan is next, its tasks as contracts. Still unchecked: what a host's sandbox
+lets entries write, only if a consumer runs one.

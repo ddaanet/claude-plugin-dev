@@ -75,7 +75,8 @@ unconditional instruction, with a task unrelated to either, Codex CLI 0.163.0
 (`gpt-6-luna`) and agy 1.5.31 ran the unconditional one and not the addressed
 one, and Vibe 3.0.1 ran both, three runs each. That is a sample of model
 behaviour, not a guarantee: a harness that did follow the line would run the
-runner a second time, which the idempotent entries absorb.
+entries beside its own `SessionStart` hooks, which may repeat what those hooks
+do.
 
 ## The version stamp
 
