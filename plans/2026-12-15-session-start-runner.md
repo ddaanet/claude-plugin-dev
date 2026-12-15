@@ -42,14 +42,28 @@ from a hook after the first tool use is rejected as a hack.
 
 ## Checked
 
-Vibe 3.0.1 scans project skills at `<root>/.vibe/skills` and
-`<root>/.agents/skills`, root only, no recursion.
+Read from the Vibe 3.0.1 source (`uv tool` install), 2026-12-15; none run live.
+
+- Project skills are read at `<root>/.vibe/skills` and `<root>/.agents/skills`,
+  root only, no recursion (`find_local_config_dirs`).
+- Trust gates them: the project root is used only when the cwd is in
+  `~/.vibe/trusted_folders.toml` (`_trusted_workdir`). In an untrusted repo no
+  `hello` skill is found, so the `AGENTS.md` fallback is the only route there.
+- A skill is invocable by name two ways: the model through the `skill` tool
+  (`name` from the available skills), and the user as `/<name>` when the skill
+  is `user_invocable`, the default (ACP command controller). Not found: where
+  the terminal UI under `vibe/cli` binds `/<name>`; the live check is below.
+- No sandbox exists in the local `vibe` CLI. A sandbox is a `SandboxAdapter` an
+  embedding host supplies (`mistralai_vibe_local_harness/vibe/_sandbox.py`), so
+  what entries may write is that host's policy and is not in this package. A
+  sandboxed session reads project skills only from `.vibe/skills`, not
+  `.agents/skills` (`_READ_PROJECT_SOURCES`): put `hello` under `.vibe/skills`.
 
 ## To check before designing
 
-- Whether `trusted_folders.toml` gates those project skills.
-- Whether a skill is invocable by name.
-- What the command sandbox lets entries write.
+- Live, in a trusted scratch repo: `/hello` typed in the terminal UI runs a
+  `.vibe/skills/hello` skill.
+- What a host's sandbox lets entries write, if any consumer runs one.
 
 ## Next
 
