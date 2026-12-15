@@ -135,6 +135,24 @@ assert_contains "$(jq -r .systemMessage <<<"$out")" \
     "PLUGIN_DEV_PLUGIN_ROOT names $consumer/nowhere, which holds no .claude-plugin/plugin.json" \
     "session-start, justfile names no manifest: the human is told"
 
+# Without jq the subdirectory cannot be read: a consumer (dist.include in its
+# root) is told, any other project stays silent. A PATH of symlinks to every
+# tool the hook needs but jq stands in for a machine without it.
+nojq="$sandbox/nojq"
+mkdir -p "$nojq"
+for tool in bash dirname just git cat; do ln -sf "$(command -v "$tool")" "$nojq/$tool"; done
+set_justfile 'export PLUGIN_DEV_PLUGIN_ROOT := "plugin-dev"'
+run_nojq() {
+    out="$(cd "$sandbox/elsewhere" && env PATH="$nojq" CLAUDE_PROJECT_DIR="$consumer" \
+        "$nojq/bash" "$sandbox/cache/plugin-rig/dogfood.sh" session-start </dev/null 2>&1)"
+}
+run_nojq
+assert_eq "$out" "" "session-start, no jq, no dist.include: silent"
+: > "$consumer/dist.include"
+run_nojq
+assert_contains "$out" "just or jq is not on PATH" "session-start, no jq, dist.include present: the human is told"
+rm -f "$consumer/dist.include"
+
 # A control character in the value never reaches the human's terminal.
 set_justfile 'export PLUGIN_DEV_PLUGIN_ROOT := "no\u{1b}[31mwhere"'
 run_hook session-start

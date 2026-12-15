@@ -163,6 +163,13 @@ session_start() {
     plugin="$(plugin_dir "$root" && printf x)"
     plugin="${plugin%x}"
     if [[ ! -f "$plugin/.claude-plugin/plugin.json" ]]; then
+        # Without just or jq, plugin_dir cannot read a subdirectory out of the
+        # justfile, so a dist.include in the root is the sign of a consumer
+        # whose guard is off. Silent in a project that has none.
+        if [[ -f "$root/dist.include" ]] && ! { command -v just && command -v jq; } >/dev/null; then
+            printf '%s\n' '{"systemMessage":"\u001b[0mdogfood: just or jq is not on PATH, so the plugin directory cannot be read from the justfile and the copy guard and this check are off until both are installed"}'
+            exit 0
+        fi
         # plugin_dir names a subdirectory only through a justfile variable that
         # jq read, so jq is on PATH here. The value comes from a project file
         # and reaches the terminal: control characters are masked.
