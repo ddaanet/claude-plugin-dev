@@ -135,6 +135,12 @@ assert_contains "$(jq -r .systemMessage <<<"$out")" \
     "PLUGIN_DEV_PLUGIN_ROOT names $consumer/nowhere, which holds no .claude-plugin/plugin.json" \
     "session-start, justfile names no manifest: the human is told"
 
+# A control character in the value never reaches the human's terminal.
+set_justfile 'export PLUGIN_DEV_PLUGIN_ROOT := "no\u{1b}[31mwhere"'
+run_hook session-start
+assert_contains "$(jq -r .systemMessage <<<"$out")" "names $consumer/no?[31mwhere," \
+    "session-start, escape in the value: masked"
+
 # Only the project's own justfile is read: a parent's definition is ignored.
 set_justfile ""
 printf 'export PLUGIN_DEV_PLUGIN_ROOT := "plugin-dev"\n' > "$sandbox/justfile"

@@ -164,9 +164,10 @@ session_start() {
     plugin="${plugin%x}"
     if [[ ! -f "$plugin/.claude-plugin/plugin.json" ]]; then
         # plugin_dir names a subdirectory only through a justfile variable that
-        # jq read, so jq is on PATH here.
+        # jq read, so jq is on PATH here. The value comes from a project file
+        # and reaches the terminal: control characters are masked.
         [[ "$plugin" == "$root" ]] || jq -nc --arg dir "$plugin" \
-            '{systemMessage: ("\u001b[0mdogfood: PLUGIN_DEV_PLUGIN_ROOT names " + $dir + ", which holds no .claude-plugin/plugin.json, so the copy guard and this check are off")}'
+            '{systemMessage: ("\u001b[0mdogfood: PLUGIN_DEV_PLUGIN_ROOT names " + ($dir | gsub("[\u0000-\u001f\u007f-\u009f]"; "?")) + ", which holds no .claude-plugin/plugin.json, so the copy guard and this check are off")}'
         exit 0
     fi
     if ! command -v jq >/dev/null; then
