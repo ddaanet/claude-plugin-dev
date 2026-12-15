@@ -62,7 +62,7 @@ run_hook() {
         '{tool_name:"Edit",tool_input:{file_path:$p}}')"
     [[ -z "$2" ]] || env=(PLUGIN_DEV_PLUGIN_ROOT="$2")
     set +e
-    out="$(cd "$sandbox/elsewhere" && env "${env[@]}" CLAUDE_PROJECT_DIR="$consumer" \
+    out="$(cd "$sandbox/elsewhere" && env ${env[@]+"${env[@]}"} CLAUDE_PROJECT_DIR="$consumer" \
         bash "$sandbox/cache/plugin-rig/dogfood.sh" "$1" <<<"$payload" 2>&1)"
     rc=$?
     set -e
