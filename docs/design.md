@@ -279,6 +279,20 @@ present tense.
 - Existing consumers migrate by a printed note; breaking the hand-copied shims
   is accepted.
 
+### The session-start runner — [references/session-start-runner.md](references/session-start-runner.md)
+
+- For harnesses with no `SessionStart` (Mistral Vibe): one runner shipped in
+  `plugin-dev/`, committed in the user's repo, outside any plugin tree.
+- It executes each executable in `.sessionstart.d/`, in parallel, with a timeout
+  per entry, printing under each name in name order; a failure is named.
+- Entries are small tracked shims, independent and idempotent, that report a
+  missing plugin.
+- A `hello` skill under `.vibe/skills` runs it and greets with each result; an
+  `AGENTS.md` line is the fallback, its wording open.
+- No skill or line reaches a harness with a native `SessionStart`.
+- A version stamp keeps an older runner from overwriting a newer one.
+- A session that triggers neither runs nothing.
+
 ## Limitations — [references/limitations.md](references/limitations.md)
 
 What the toolkit does not do, or does only at a known cost. Each is argued in
