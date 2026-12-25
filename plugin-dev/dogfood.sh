@@ -27,10 +27,11 @@ set -euo pipefail
 unset CDPATH # else a relative cd searches it and prints its target
 
 main() {
+    source_plugin_root
     case "${1:-}" in
         sync) source_sync; sync_copy ;;
-        pre-tool) source_plugin_root; pre_tool ;;
-        session-start) source_plugin_root; session_start ;;
+        pre-tool) pre_tool ;;
+        session-start) session_start ;;
         *) usage ;;
     esac
 }
@@ -42,11 +43,11 @@ source_sync() {
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" || exit 1
     # shellcheck source=dogfood-sync.sh
     source "${here%?x}/dogfood-sync.sh"
-    source_plugin_root
 }
 
 # source_plugin_root: load plugin-root.sh from beside this script, the one
-# reading of PLUGIN_DEV_PLUGIN_ROOT, shared by all three modes.
+# reading of PLUGIN_DEV_PLUGIN_ROOT, shared by all three modes and loaded by
+# main before the mode is chosen.
 source_plugin_root() {
     local here
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" || exit 1
@@ -91,10 +92,7 @@ usage() {
 # counts as not ignored.
 pre_tool() {
     local root plugin path physical rel copy="dist/plugin" ctx
-    root="$(project_dir && printf x)"
-    root="${root%x}"
-    plugin="$(plugin_dir "$root" && printf x)"
-    plugin="${plugin%x}"
+    resolve_plugin
     [[ -f "$plugin/.claude-plugin/plugin.json" ]] || exit 0
     command -v jq >/dev/null || exit 0
     # NotebookEdit names its target notebook_path, not file_path. Each x shields
@@ -158,10 +156,7 @@ pre_tool() {
 # channel, since only the human can install jq.
 session_start() {
     local root plugin copy rest entry named=0 no_copy
-    root="$(project_dir && printf x)"
-    root="${root%x}"
-    plugin="$(plugin_dir "$root" && printf x)"
-    plugin="${plugin%x}"
+    resolve_plugin
     if [[ ! -f "$plugin/.claude-plugin/plugin.json" ]]; then
         # Without just or jq, plugin_dir cannot read a subdirectory out of the
         # justfile, so a dist.include in the root is the sign of a consumer
@@ -295,6 +290,15 @@ plugin_dir() {
         PLUGIN_DEV_PLUGIN_ROOT=""
     plugin_root_sub
     printf '%s' "$1${sub:+/$sub}"
+}
+
+# resolve_plugin: set the caller's root and plugin, project_dir then plugin_dir
+# of it, each capture shielded by an x from the strip of a trailing newline.
+resolve_plugin() {
+    root="$(project_dir && printf x)"
+    root="${root%x}"
+    plugin="$(plugin_dir "$root" && printf x)"
+    plugin="${plugin%x}"
 }
 
 # project_dir: the physical spelling of CLAUDE_PROJECT_DIR, or of the cwd when

@@ -65,17 +65,19 @@ set_justfile() {
     fi
 }
 
-# run_hook <mode> [<env-setting>]: run the mode against the justfile as set. A
-# non-empty <env-setting> also exports PLUGIN_DEV_PLUGIN_ROOT to the hook. A
-# pre-tool run edits the copy's skill. Sets $rc and $out.
+# run_hook <mode> [<env-setting> [<path>]]: run the mode against the justfile as
+# set. A non-empty <env-setting> also exports PLUGIN_DEV_PLUGIN_ROOT to the hook;
+# a non-empty <path> replaces PATH, and its bash runs the script. A pre-tool run
+# edits the copy's skill. Sets $rc and $out.
 run_hook() {
-    local payload env=()
+    local payload env=() sh=bash
     payload="$(jq -cn --arg p "$consumer/dist/plugin/skills/demo/SKILL.md" \
         '{tool_name:"Edit",tool_input:{file_path:$p}}')"
     [[ -z "${2:-}" ]] || env=(PLUGIN_DEV_PLUGIN_ROOT="$2")
+    [[ -z "${3:-}" ]] || { env+=(PATH="$3"); sh="$3/bash"; }
     set +e
     out="$(cd "$sandbox/elsewhere" && env ${env[@]+"${env[@]}"} CLAUDE_PROJECT_DIR="$consumer" \
-        bash "$sandbox/cache/plugin-rig/dogfood.sh" "$1" <<<"$payload" 2>&1)"
+        "$sh" "$sandbox/cache/plugin-rig/dogfood.sh" "$1" <<<"$payload" 2>&1)"
     rc=$?
     set -e
 }
@@ -143,8 +145,7 @@ mkdir -p "$nojq"
 for tool in bash dirname just git cat; do ln -sf "$(command -v "$tool")" "$nojq/$tool"; done
 set_justfile 'export PLUGIN_DEV_PLUGIN_ROOT := "plugin-dev"'
 run_nojq() {
-    out="$(cd "$sandbox/elsewhere" && env PATH="$nojq" CLAUDE_PROJECT_DIR="$consumer" \
-        "$nojq/bash" "$sandbox/cache/plugin-rig/dogfood.sh" session-start </dev/null 2>&1)"
+    run_hook session-start "" "$nojq"
 }
 run_nojq
 assert_eq "$out" "" "session-start, no jq, no dist.include: silent"
