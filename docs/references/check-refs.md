@@ -91,8 +91,10 @@ unshipped one dangles in what users install, though it resolves in the repo.
 With a `dist.include`, a reference from a shipped file must reach a shipped file
 that exists. No exemption applies: a frozen record that ships still ships its
 dead link. A target outside the set is refused as "is not shipped", a missing
-one as "does not exist", once either way. The root counts as shipped, since it
-holds every shipped path.
+one as "does not exist", once either way. The dist tree's root counts as
+shipped, since it holds every shipped path: the repo root, or with
+`PLUGIN_DEV_PLUGIN_ROOT` set the plugin's directory, and then the repo root is
+not shipped.
 
 The shipped set is read through `dist.sh paths`, the parser the release and the
 dogfood copy already use; a malformed list is refused in `dist.sh`'s own words.

@@ -278,9 +278,14 @@ load_exempt() {
     exempt=(${list_paths[@]+"${list_paths[@]}"})
 }
 
-# is_shipped <path>: the root holds every shipped path, so it counts as one.
+# is_shipped <path>: the dist tree's root holds every shipped path, so it
+# counts as one: the plugin's directory when $sub is set, else the repo root.
 is_shipped() {
-    [ "$1" != . ] || return 0
+    if [ -n "${sub:-}" ]; then
+        [ "$1" != "$sub" ] || return 0
+    else
+        [ "$1" != . ] || return 0
+    fi
     under_any "$1" ${shipped[@]+"${shipped[@]}"}
 }
 

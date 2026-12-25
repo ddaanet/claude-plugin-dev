@@ -244,6 +244,35 @@ PLUGIN_DEV_PLUGIN_ROOT=plugin run_check
 expect_pass "subdirectory plugin: the root README is not shipped"
 assert_contains "$out" "1 references from 2 shipped files" "subdirectory plugin: only the plugin's own files are shipped"
 
+echo "=== PLUGIN_DEV_PLUGIN_ROOT spelled ./plugin, plugin// or plugin/ reads as plugin ==="
+for spelling in plugin ./plugin plugin// plugin/ ././plugin//; do
+    mk_repo
+    put plugin/.claude-plugin/plugin.json '{"name":"fixture","version":"1.0.0"}'
+    put plugin/skills/demo/SKILL.md '# demo' '' '[tool](../../tool.md)' '[root](../..)'
+    put plugin/tool.md '# tool'
+    put README.md '# root' '' '[skill](plugin/skills/demo/SKILL.md)'
+    put dist.include .claude-plugin skills tool.md
+    PLUGIN_DEV_PLUGIN_ROOT=$spelling run_check
+    expect_pass "root spelled '$spelling'"
+    assert_contains "$out" "2 references from 2 shipped files" "root spelled '$spelling': the plugin's files are shipped"
+    put plugin/skills/demo/SKILL.md '[unshipped](../../../README.md)'
+    PLUGIN_DEV_PLUGIN_ROOT=$spelling run_check
+    assert_eq "$rc" "1" "root spelled '$spelling', link to an unshipped file: exit code"
+    assert_contains "$err" "plugin/skills/demo/SKILL.md:1: ../../../README.md — is not shipped" \
+        "root spelled '$spelling': unshipped link refused"
+done
+
+echo "=== PLUGIN_DEV_PLUGIN_ROOT: the plugin's directory is shipped, the repo root is not ==="
+mk_repo
+put plugin/.claude-plugin/plugin.json '{"name":"fixture","version":"1.0.0"}'
+put plugin/skills/demo/SKILL.md '# demo' '' '[plugin](../..) [repo](../../..)'
+put README.md '# root'
+put dist.include .claude-plugin skills
+PLUGIN_DEV_PLUGIN_ROOT=plugin run_check
+assert_eq "$rc" "1" "plugin directory vs repo root: exit code"
+assert_contains "$err" "plugin/skills/demo/SKILL.md:3: ../../.. — is not shipped" "plugin directory vs repo root: the repo root refused"
+assert_not_contains "$err" "SKILL.md:3: ../.. — is not shipped" "plugin directory vs repo root: the plugin directory accepted"
+
 if (( failures > 0 )); then
     printf '\n%d failure(s)\n' "$failures" >&2
     exit 1
