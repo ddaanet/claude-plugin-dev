@@ -167,6 +167,57 @@ run_hook session-start
 assert_eq "$out" "" "session-start, only a parent justfile defines the variable: silent"
 rm -f "$sandbox/justfile"
 
+# The justfile is found as just finds it: justfile or .justfile, any letter case.
+# A case-folded filesystem cannot hold the spelling apart from justfile, so a
+# spelling that lands on the lowercase name is skipped.
+set_justfile ""
+for name in Justfile .justfile; do
+    printf 'export PLUGIN_DEV_PLUGIN_ROOT := "plugin-dev"\n' > "$consumer/$name"
+    if [[ "$name" == Justfile && -e "$consumer/justfile" ]]; then
+        rm -f "$consumer/$name"
+        continue
+    fi
+    run_hook pre-tool
+    assert_eq "$(jq -r .hookSpecificOutput.permissionDecision <<<"$out")" deny \
+        "pre-tool, $name: the edit into the copy is denied"
+    mkdir -p "$consumer/dist/plugin/skills/demo"
+    run_hook session-start
+    assert_contains "$out" "this session does not load $consumer/dist/plugin" \
+        "session-start, $name: the warning fires"
+    rm -f "$consumer/$name"
+done
+rm -rf "$consumer/dist/plugin"
+
+# A consumer (dist.include in its root) whose plugin directory cannot be read
+# from the justfile as a plain string is told, whatever the cause.
+: > "$consumer/dist.include"
+want="the plugin directory could not be read from the justfile as a plain string"
+set_justfile ""
+run_hook session-start
+assert_eq "$rc" 0 "session-start, consumer, no justfile: exit status"
+assert_contains "$(jq -r .systemMessage <<<"$out")" "$want" "session-start, consumer, no justfile: the human is told"
+assert_contains "$(jq -r .hookSpecificOutput.additionalContext <<<"$out")" "$want" \
+    "session-start, consumer, no justfile: the agent is told"
+set_justfile 'export PLUGIN_DEV_PLUGIN_ROOT := env("X", "plugin-dev")'
+run_hook session-start
+assert_contains "$(jq -r .systemMessage <<<"$out")" "$want" "session-start, consumer, computed value: the human is told"
+set_justfile 'this is not a justfile ::='
+run_hook session-start
+assert_contains "$(jq -r .systemMessage <<<"$out")" "$want" "session-start, consumer, unparsable justfile: the human is told"
+rm -f "$consumer/dist.include"
+run_hook session-start
+assert_eq "$out" "" "session-start, no dist.include, computed or unparsable justfile: silent"
+
+# A repo-shaped consumer, manifest at the root, stays silent.
+mkdir -p "$consumer/.claude-plugin"
+printf '{"name":"fixture","version":"1.0.0"}\n' > "$consumer/.claude-plugin/plugin.json"
+: > "$consumer/dist.include"
+set_justfile 'default:'
+mkdir -p "$consumer/dist/plugin"
+CLAUDE_CODE_PLUGIN_DIRS="$consumer/dist/plugin" run_hook session-start
+assert_eq "$out" "" "session-start, consumer, manifest at the root, copy loaded: silent"
+rm -rf "$consumer/.claude-plugin" "$consumer/dist.include" "$consumer/dist/plugin"
+
 if [[ $failures -ne 0 ]]; then
     printf '%d failure(s)\n' "$failures" >&2
     exit 1

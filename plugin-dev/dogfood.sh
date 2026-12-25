@@ -7,9 +7,9 @@
 # CLAUDE_PROJECT_DIR, or the cwd when it is unset (project_dir), and exit 0 in
 # silence when the plugin root holds no .claude-plugin/plugin.json: that is no
 # plugin they act in. The plugin root is <root>, or <root>/<dir> when the root
-# justfile assigns PLUGIN_DEV_PLUGIN_ROOT the string literal <dir>: the hooks
-# read it there (plugin_dir), since the justfile's export never reaches a hook's
-# environment.
+# justfile (justfile or .justfile, any letter case) assigns
+# PLUGIN_DEV_PLUGIN_ROOT the string literal <dir>: the hooks read it there
+# (plugin_dir), since the justfile's export never reaches a hook's environment.
 # Never from a hook payload's cwd, which drifts with the session.
 #
 #   sync           mirror the plugin tree into <root>/dist/plugin/
@@ -18,7 +18,8 @@
 #                  stdout when allowing
 #   session-start  SessionStart hook: warn when this session does not load
 #                  <root>/dist/plugin/, when it names that path and no
-#                  directory is there, or when jq is missing; exit 0, empty
+#                  directory is there, when jq is missing, or when a consumer's
+#                  plugin directory cannot be read; exit 0, empty
 #                  stdout when silent
 #
 # The sync mode's functions live in dogfood-sync.sh, sourced from beside this
@@ -168,8 +169,15 @@ session_start() {
         # plugin_dir names a subdirectory only through a justfile variable that
         # jq read, so jq is on PATH here. The value comes from a project file
         # and reaches the terminal: control characters are masked.
-        [[ "$plugin" == "$root" ]] || jq -nc --arg dir "$plugin" \
-            '{systemMessage: ("\u001b[0mdogfood: PLUGIN_DEV_PLUGIN_ROOT names " + ($dir | gsub("[\u0000-\u001f\u007f-\u009f]"; "?")) + ", which holds no .claude-plugin/plugin.json, so the copy guard and this check are off")}'
+        if [[ "$plugin" != "$root" ]]; then
+            jq -nc --arg dir "$plugin" \
+                '{systemMessage: ("\u001b[0mdogfood: PLUGIN_DEV_PLUGIN_ROOT names " + ($dir | gsub("[\u0000-\u001f\u007f-\u009f]"; "?")) + ", which holds no .claude-plugin/plugin.json, so the copy guard and this check are off")}'
+        elif [[ -f "$root/dist.include" ]]; then
+            # A consumer whose justfile gave no plain string and whose root is
+            # no plugin: a computed value, a justfile just cannot parse, or none.
+            warn_session "the plugin directory could not be read from the justfile as a plain string, and $root holds no .claude-plugin/plugin.json, so the copy guard and this check are off" \
+                "The dogfood copy guard is off: the plugin directory could not be read from the justfile as a plain string, and $root holds no .claude-plugin/plugin.json."
+        fi
         exit 0
     fi
     if ! command -v jq >/dev/null; then
@@ -284,12 +292,34 @@ root_dir() {
 # the empty value and so <root>. The value goes through plugin_root_sub, the one
 # reading of it. Runs inside $(), where errexit is off, so each step is chained.
 plugin_dir() {
-    local PLUGIN_DEV_PLUGIN_ROOT sub
-    PLUGIN_DEV_PLUGIN_ROOT="$(just --justfile "$1/justfile" --dump --dump-format json 2>/dev/null |
-        jq -r '.assignments.PLUGIN_DEV_PLUGIN_ROOT.value | strings' 2>/dev/null)" ||
-        PLUGIN_DEV_PLUGIN_ROOT=""
+    local PLUGIN_DEV_PLUGIN_ROOT sub jf=""
+    PLUGIN_DEV_PLUGIN_ROOT=""
+    project_justfile "$1"
+    if [[ -n "$jf" ]]; then
+        PLUGIN_DEV_PLUGIN_ROOT="$(just --justfile "$jf" --dump --dump-format json 2>/dev/null |
+            jq -r '.assignments.PLUGIN_DEV_PLUGIN_ROOT.value | strings' 2>/dev/null)" ||
+            PLUGIN_DEV_PLUGIN_ROOT=""
+    fi
     plugin_root_sub
     printf '%s' "$1${sub:+/$sub}"
+}
+
+# project_justfile <dir>: set the caller's jf to <dir>'s one justfile, "" when it
+# has none or two. just takes justfile or .justfile in any letter case and
+# refuses a directory holding two, as dist_justfile does; a refused directory
+# reads as having none, since the hooks stay silent. Names are read
+# NUL-delimited from find, and only <dir> itself is searched.
+project_justfile() {
+    local f
+    jf=""
+    while IFS= read -r -d '' f; do
+        [[ -f "$f" ]] || continue
+        if [[ -n "$jf" ]]; then
+            jf=""
+            return 0
+        fi
+        jf="$f"
+    done < <(find "$1" -maxdepth 1 \( -iname justfile -o -iname .justfile \) -print0 2>/dev/null)
 }
 
 # resolve_plugin: set the caller's root and plugin, project_dir then plugin_dir
