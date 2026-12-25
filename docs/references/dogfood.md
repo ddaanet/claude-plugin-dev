@@ -243,9 +243,11 @@ survives the hook shell. A bare variable word-splits there: the shell reports
 non-blocking hook error, and the guard fails open without a word.
 `tests/hooks-json-test.sh` asserts the three hooks and the quoting.
 
-In this repo the root holds no `.claude-plugin/plugin.json` (the toolkit's
-manifest is `plugin-dev/`'s), so both dogfood hooks exit silently here, as the
-version-guard does.
+This repo is not meant to load `plugin-rig`: the root holds no
+`.claude-plugin/plugin.json` (the toolkit's manifest is `plugin-dev/`'s), and
+the justfile names `plugin-dev`, so the dogfood hooks, loaded here, would look
+there and warn that `dist/plugin/` has no copy, which `just dogfood` refuses to
+build here. The version-guard does not guard that manifest either.
 
 `.envrc`, `.gitignore` and the consumer's `clean` recipe are documented in the
 manual, not edited. The `PATH_add` has to land after gitlore's and needs a

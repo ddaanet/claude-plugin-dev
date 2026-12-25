@@ -239,8 +239,10 @@ present tense.
   default `.`: the manifest, the listed paths and the dogfood copy are read
   under it, and the dist tree holds its contents at its root. `dist.include`,
   `dist.validate-allow`, `release.manifests` and `build` stay at the repo root.
-- The repo root holds no manifest, so here the dogfood hooks stay silent and the
-  version-guard does not guard `plugin-dev/`'s manifest.
+- The repo root holds no manifest and is not meant to load `plugin-rig`: the
+  hooks read the plugin directory from the justfile, so loaded here they would
+  look at `plugin-dev/` and ask for a dogfood copy this repo refuses to build.
+  The version-guard does not guard `plugin-dev/`'s manifest.
 
 ### The version-guard hook — [references/version-guard.md](references/version-guard.md)
 
