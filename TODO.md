@@ -1,11 +1,12 @@
 ## Remaining
 
-- Write the runner's implementation plan from
-  `docs/references/session-start-runner.md`. Open there: where the runner, its
-  `.sessionstart.d/` entries and its version stamp sit in the consumer repo;
-  what a host sandbox lets entries write, only if a consumer runs one. Trigger:
-  my human partner asks for the plan.
-- Release the dogfood hook fixes (`8e67fa7`, `4651faf`, `8b32bf4`, plus the plan
-  and hub commits) through the full `edify:release` cascade: `dev` holds
-  release-worthy commits not on `main`. Trigger: my human partner asks for the
-  release.
+- Retire the session-start runner design, which moved to the `hello` plugin
+  (`~/code/hello/inbox/2026-12-16-brief-hello-plugin.md`): remove
+  `docs/references/session-start-runner.md`, its hub section, and
+  `plans/2026-12-15-session-start-runner.md`. Trigger: `hello` has its own
+  design.
+- Fix the `claude plugin marketplace add ddaanet/plugins` command the README,
+  `plugin-dev/README.md` and `plugin-dev/install.sh` give, which fails on a
+  machine that registered the marketplace under its older name; the evidence is
+  in `plans/2026-12-21-marketplace-add-older-name.md`. Trigger: my human partner
+  picks the corrected command.
