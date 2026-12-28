@@ -5,8 +5,12 @@
 # script's own location (root_dir). The hook modes run from the plugin-rig
 # plugin, whose location names no project, so they find <root> from
 # CLAUDE_PROJECT_DIR, or the cwd when it is unset (project_dir), and exit 0 in
-# silence when <root> holds no .claude-plugin/plugin.json: that is no plugin
-# they act in. Never from a hook payload's cwd, which drifts with the session.
+# silence when the plugin root holds no .claude-plugin/plugin.json: that is no
+# plugin they act in. The plugin root is <root>, or <root>/<dir> when the root
+# justfile (justfile or .justfile, any letter case) assigns
+# PLUGIN_DEV_PLUGIN_ROOT the string literal <dir>: the hooks read it there
+# (plugin_dir), since the justfile's export never reaches a hook's environment.
+# Never from a hook payload's cwd, which drifts with the session.
 #
 #   sync           mirror the plugin tree into <root>/dist/plugin/
 #   pre-tool       PreToolUse hook: read the payload on stdin, deny an edit
@@ -14,7 +18,8 @@
 #                  stdout when allowing
 #   session-start  SessionStart hook: warn when this session does not load
 #                  <root>/dist/plugin/, when it names that path and no
-#                  directory is there, or when jq is missing; exit 0, empty
+#                  directory is there, when jq is missing, or when a consumer's
+#                  plugin directory cannot be read; exit 0, empty
 #                  stdout when silent
 #
 # The sync mode's functions live in dogfood-sync.sh, sourced from beside this
@@ -23,6 +28,7 @@ set -euo pipefail
 unset CDPATH # else a relative cd searches it and prints its target
 
 main() {
+    source_plugin_root
     case "${1:-}" in
         sync) source_sync; sync_copy ;;
         pre-tool) pre_tool ;;
@@ -38,6 +44,14 @@ source_sync() {
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" || exit 1
     # shellcheck source=dogfood-sync.sh
     source "${here%?x}/dogfood-sync.sh"
+}
+
+# source_plugin_root: load plugin-root.sh from beside this script, the one
+# reading of PLUGIN_DEV_PLUGIN_ROOT, shared by all three modes and loaded by
+# main before the mode is chosen.
+source_plugin_root() {
+    local here
+    here="$(dirname "${BASH_SOURCE[0]}" && printf x)" || exit 1
     # shellcheck source=plugin-root.sh
     source "${here%?x}/plugin-root.sh"
 }
@@ -68,9 +82,9 @@ usage() {
 # 2 on a usage or system error, and exit 2 from a PreToolUse hook blocks the
 # tool call. With no jq on PATH the guard stands down in silence rather than
 # fail every edit of the session; the session-start warning is where a missing
-# jq is reported. <root>/<rel> is no editable source when git ignores it in
-# <root>, or when the file is in the copy and not in <root>: the plugin's build
-# recipe generates it, or its source was removed since the copy was made. The
+# jq is reported. <plugin root>/<rel> is no editable source when git ignores it
+# in the plugin root, or when the file is in the copy and not in it: the
+# plugin's build recipe generates it, or its source was removed since the copy was made. The
 # additionalContext then says so, names no source and no command, and points the
 # edit at what the recipe generates the file from. Every other denial, a Write
 # of a new file in neither tree included, keeps the source text. The ignore
@@ -78,10 +92,9 @@ usage() {
 # reading as pathspec magic; a tracked file is never ignored, and a git error
 # counts as not ignored.
 pre_tool() {
-    local root path physical rel copy="dist/plugin" ctx
-    root="$(project_dir && printf x)"
-    root="${root%x}"
-    [[ -f "$root/.claude-plugin/plugin.json" ]] || exit 0
+    local root plugin path physical rel copy="dist/plugin" ctx
+    resolve_plugin
+    [[ -f "$plugin/.claude-plugin/plugin.json" ]] || exit 0
     command -v jq >/dev/null || exit 0
     # NotebookEdit names its target notebook_path, not file_path. Each x shields
     # a trailing newline in the path from its capture's strip.
@@ -101,12 +114,12 @@ pre_tool() {
     esac
     rel="${physical#"$root/$copy/"}"
     ctx="source"
-    if git -C "$root" check-ignore -q -- "./$rel" 2>/dev/null; then
+    if git -C "$plugin" check-ignore -q -- "./$rel" 2>/dev/null; then
         ctx="generated"
-    elif [[ -e "$physical" && ! -e "$root/$rel" && ! -L "$root/$rel" ]]; then
+    elif [[ -e "$physical" && ! -e "$plugin/$rel" && ! -L "$plugin/$rel" ]]; then
         ctx="generated"
     fi
-    jq -nc --arg path "$path" --arg src "$root/$rel" --arg copy "$copy" --arg ctx "$ctx" '{
+    jq -nc --arg path "$path" --arg src "$plugin/$rel" --arg copy "$copy" --arg ctx "$ctx" '{
         hookSpecificOutput: {
             hookEventName: "PreToolUse",
             permissionDecision: "deny",
@@ -143,10 +156,30 @@ pre_tool() {
 # check is skipped and a static systemMessage says so; it stays off the agent's
 # channel, since only the human can install jq.
 session_start() {
-    local root copy rest entry named=0 no_copy
-    root="$(project_dir && printf x)"
-    root="${root%x}"
-    [[ -f "$root/.claude-plugin/plugin.json" ]] || exit 0
+    local root plugin copy rest entry named=0 no_copy
+    resolve_plugin
+    if [[ ! -f "$plugin/.claude-plugin/plugin.json" ]]; then
+        # Without just or jq, plugin_dir cannot read a subdirectory out of the
+        # justfile, so a dist.include in the root is the sign of a consumer
+        # whose guard is off. Silent in a project that has none.
+        if [[ -f "$root/dist.include" ]] && ! { command -v just && command -v jq; } >/dev/null; then
+            printf '%s\n' '{"systemMessage":"\u001b[0mdogfood: just or jq is not on PATH, so the plugin directory cannot be read from the justfile and the copy guard and this check are off until both are installed"}'
+            exit 0
+        fi
+        # plugin_dir names a subdirectory only through a justfile variable that
+        # jq read, so jq is on PATH here. The value comes from a project file
+        # and reaches the terminal: control characters are masked.
+        if [[ "$plugin" != "$root" ]]; then
+            jq -nc --arg dir "$plugin" \
+                '{systemMessage: ("\u001b[0mdogfood: PLUGIN_DEV_PLUGIN_ROOT names " + ($dir | gsub("[\u0000-\u001f\u007f-\u009f]"; "?")) + ", which holds no .claude-plugin/plugin.json, so the copy guard and this check are off")}'
+        elif [[ -f "$root/dist.include" ]]; then
+            # A consumer whose justfile gave no plain string and whose root is
+            # no plugin: a computed value, a justfile just cannot parse, or none.
+            warn_session "the plugin directory could not be read from the justfile as a plain string, and $root holds no .claude-plugin/plugin.json, so the copy guard and this check are off" \
+                "The dogfood copy guard is off: the plugin directory could not be read from the justfile as a plain string, and $root holds no .claude-plugin/plugin.json."
+        fi
+        exit 0
+    fi
     if ! command -v jq >/dev/null; then
         printf '%s\n' '{"systemMessage":"\u001b[0mdogfood: jq is not on PATH, so the copy guard and this check are off until it is installed"}'
         exit 0
@@ -247,6 +280,55 @@ root_dir() {
     local here
     here="$(dirname "${BASH_SOURCE[0]}" && printf x)" &&
         (cd -P -- "${here%?x}/.." && printf '%s' "$PWD")
+}
+
+# plugin_dir <root>: the plugin's directory, printed with no trailing newline:
+# <root>, or <root>/<dir> when the justfile in <root>, no parent's, assigns
+# PLUGIN_DEV_PLUGIN_ROOT the string literal <dir>. just parses its own file
+# (--dump --dump-format json) and jq takes the assignment, only when its value
+# is a plain string: nothing is evaluated, so a backtick or a function call in
+# the justfile of a project just opened never runs from a hook, and such a value
+# reads as unset. A missing just or jq, no justfile or no such variable gives
+# the empty value and so <root>. The value goes through plugin_root_sub, the one
+# reading of it. Runs inside $(), where errexit is off, so each step is chained.
+plugin_dir() {
+    local PLUGIN_DEV_PLUGIN_ROOT sub jf=""
+    PLUGIN_DEV_PLUGIN_ROOT=""
+    project_justfile "$1"
+    if [[ -n "$jf" ]]; then
+        PLUGIN_DEV_PLUGIN_ROOT="$(just --justfile "$jf" --dump --dump-format json 2>/dev/null |
+            jq -r '.assignments.PLUGIN_DEV_PLUGIN_ROOT.value | strings' 2>/dev/null)" ||
+            PLUGIN_DEV_PLUGIN_ROOT=""
+    fi
+    plugin_root_sub
+    printf '%s' "$1${sub:+/$sub}"
+}
+
+# project_justfile <dir>: set the caller's jf to <dir>'s one justfile, "" when it
+# has none or two. just takes justfile or .justfile in any letter case and
+# refuses a directory holding two, as dist_justfile does; a refused directory
+# reads as having none, since the hooks stay silent. Names are read
+# NUL-delimited from find, and only <dir> itself is searched.
+project_justfile() {
+    local f
+    jf=""
+    while IFS= read -r -d '' f; do
+        [[ -f "$f" ]] || continue
+        if [[ -n "$jf" ]]; then
+            jf=""
+            return 0
+        fi
+        jf="$f"
+    done < <(find "$1" -maxdepth 1 \( -iname justfile -o -iname .justfile \) -print0 2>/dev/null)
+}
+
+# resolve_plugin: set the caller's root and plugin, project_dir then plugin_dir
+# of it, each capture shielded by an x from the strip of a trailing newline.
+resolve_plugin() {
+    root="$(project_dir && printf x)"
+    root="${root%x}"
+    plugin="$(plugin_dir "$root" && printf x)"
+    plugin="${plugin%x}"
 }
 
 # project_dir: the physical spelling of CLAUDE_PROJECT_DIR, or of the cwd when
